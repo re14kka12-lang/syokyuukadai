@@ -37,6 +37,8 @@ export function MonthSwitcher({ withPeriod = false }: { withPeriod?: boolean }) 
   const { month, shift, period, setPeriod } = useMonth();
   if (!month) return null;
   const shown = withPeriod ? period : "1";
+  // 表示している期間の月数ずつ進む(全期間ではボタンを出さない)
+  const step = Number(shown);
 
   return (
     <>
@@ -56,13 +58,13 @@ export function MonthSwitcher({ withPeriod = false }: { withPeriod?: boolean }) 
       )}
       <header className="month">
         {shown !== "all" && (
-          <button type="button" onClick={() => shift(-1)} aria-label="前の月">
+          <button type="button" onClick={() => shift(-step)} aria-label="前の期間">
             ＜
           </button>
         )}
         <h1>{periodLabel(month, shown)}</h1>
         {shown !== "all" && (
-          <button type="button" onClick={() => shift(1)} aria-label="次の月">
+          <button type="button" onClick={() => shift(step)} aria-label="次の期間">
             ＞
           </button>
         )}
