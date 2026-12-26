@@ -1,6 +1,7 @@
 "use client";
 
 import { BottomNav } from "@/components/BottomNav";
+import { CurrentBalance } from "@/components/CurrentBalance";
 import { ExpenseChart } from "@/components/ExpenseChart";
 import { MonthlyChart } from "@/components/MonthlyChart";
 import { MonthSwitcher, useMonth } from "@/components/MonthProvider";
@@ -16,6 +17,7 @@ export default function HomePage() {
 
   return (
     <>
+      <CurrentBalance />
       <MonthSwitcher withPeriod />
       {error && <p className="error">{error}</p>}
       {data && (
@@ -25,7 +27,7 @@ export default function HomePage() {
             <dd className="income">{signedYen("income", data.income)}</dd>
             <dt>支出</dt>
             <dd className="expense">{signedYen("expense", data.expense)}</dd>
-            <dt>残高</dt>
+            <dt>収支（収入−支出）</dt>
             <dd className={data.balance < 0 ? "expense" : undefined}>{formatYen(data.balance)}</dd>
           </dl>
           <h2>支出の内訳</h2>

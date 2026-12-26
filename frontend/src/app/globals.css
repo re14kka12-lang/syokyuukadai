@@ -403,3 +403,8 @@ main:has(.calendar) {
   font-size: 0.8rem;
   color: #666;
 }
+
+.mosaic {
+  filter: blur(8px);
+  user-select: none;
+}

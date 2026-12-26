@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000005) do
   create_table "account_entries", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.date "date", null: false
@@ -36,6 +36,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000004) do
     t.datetime "locked_until"
     t.integer "singleton", default: 1, null: false
     t.index ["singleton"], name: "index_app_locks_on_singleton", unique: true
+  end
+
+  create_table "balance_settings", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "opening_balance", null: false
+    t.integer "singleton", default: 1, null: false
+    t.index ["singleton"], name: "index_balance_settings_on_singleton", unique: true
   end
 
   create_table "categories", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
