@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000002) do
   create_table "categories", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", limit: 20, null: false, collation: "utf8mb4_0900_as_ci"
     t.string "type", limit: 7, null: false
