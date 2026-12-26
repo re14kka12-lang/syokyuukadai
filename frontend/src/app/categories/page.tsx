@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import { BottomNav } from "@/components/BottomNav";
+import { CategoryBadge } from "@/components/CategoryBadge";
 import { TypeToggle } from "@/components/TypeToggle";
 import { ApiError, request, useApi } from "@/lib/api";
+import { CATEGORY_COLORS } from "@/lib/colors";
 import type { Category, EntryType } from "@/lib/types";
 
 export default function CategoriesPage() {
   const { data, error, reload } = useApi<Category[]>("/api/categories");
   const [type, setType] = useState<EntryType>("expense");
   const [newName, setNewName] = useState("");
-  const [editing, setEditing] = useState<{ id: number; name: string } | null>(null);
+  const [editing, setEditing] = useState<Omit<Category, "type"> | null>(null);
   const [message, setMessage] = useState("");
 
   async function save(event: React.FormEvent, action: () => Promise<unknown>, done: () => void) {
@@ -50,12 +52,15 @@ export default function CategoriesPage() {
             <li key={category.id}>
               {editing?.id === category.id ? (
                 <form
-                  className="row"
+                  className="row wrap"
                   onSubmit={(event) =>
                     save(
                       event,
                       () =>
-                        request(`/api/categories/${category.id}`, "PUT", { name: editing.name }),
+                        request(`/api/categories/${category.id}`, "PUT", {
+                          name: editing.name,
+                          color: editing.color,
+                        }),
                       () => setEditing(null),
                     )
                   }
@@ -63,7 +68,7 @@ export default function CategoriesPage() {
                   <input
                     className="grow"
                     value={editing.name}
-                    onChange={(e) => setEditing({ id: category.id, name: e.target.value })}
+                    onChange={(e) => setEditing({ ...editing, name: e.target.value })}
                     aria-label="カテゴリ名"
                     autoFocus
                   />
@@ -71,13 +76,29 @@ export default function CategoriesPage() {
                   <button type="button" onClick={() => setEditing(null)}>
                     中止
                   </button>
+                  <div className="swatches" role="group" aria-label="色">
+                    {CATEGORY_COLORS.map((color) => (
+                      <button
+                        key={color.value}
+                        type="button"
+                        style={{ background: color.value }}
+                        aria-label={color.label}
+                        aria-pressed={editing.color === color.value}
+                        onClick={() => setEditing({ ...editing, color: color.value })}
+                      />
+                    ))}
+                  </div>
                 </form>
               ) : (
                 <div className="row">
-                  <span className="grow">{category.name}</span>
+                  <span className="grow">
+                    <CategoryBadge name={category.name} color={category.color} />
+                  </span>
                   <button
                     type="button"
-                    onClick={() => setEditing({ id: category.id, name: category.name })}
+                    onClick={() =>
+                      setEditing({ id: category.id, name: category.name, color: category.color })
+                    }
                   >
                     編集
                   </button>

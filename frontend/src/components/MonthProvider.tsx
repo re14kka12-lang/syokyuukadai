@@ -1,38 +1,72 @@
 "use client";
 
 import { createContext, useContext, useState } from "react";
-import { monthLabel, shiftMonth } from "@/lib/format";
+import { shiftMonth } from "@/lib/format";
+import { type Period, periodLabel, PERIODS } from "@/lib/period";
 import { useToday } from "@/lib/useClientDate";
 
-type MonthState = { month: string; shift: (delta: number) => void };
+type MonthState = {
+  month: string;
+  shift: (delta: number) => void;
+  period: Period;
+  setPeriod: (period: Period) => void;
+};
 
-const MonthContext = createContext<MonthState>({ month: "", shift: () => {} });
+const MonthContext = createContext<MonthState>({
+  month: "",
+  shift: () => {},
+  period: "1",
+  setPeriod: () => {},
+});
 
-/** ホームと一覧で、選んだ月を共有する */
+/** 画面をまたいで、選んだ月と期間を共有する */
 export function MonthProvider({ children }: { children: React.ReactNode }) {
   const current = useToday().slice(0, 7);
   const [selected, setSelected] = useState("");
+  const [period, setPeriod] = useState<Period>("1");
   const month = selected || current;
   const shift = (delta: number) => setSelected(shiftMonth(month, delta));
 
-  return <MonthContext value={{ month, shift }}>{children}</MonthContext>;
+  return <MonthContext value={{ month, shift, period, setPeriod }}>{children}</MonthContext>;
 }
 
 export const useMonth = () => useContext(MonthContext);
 
-export function MonthSwitcher() {
-  const { month, shift } = useMonth();
+/** withPeriod を指定すると、期間の切り替えも表示する */
+export function MonthSwitcher({ withPeriod = false }: { withPeriod?: boolean }) {
+  const { month, shift, period, setPeriod } = useMonth();
   if (!month) return null;
+  const shown = withPeriod ? period : "1";
 
   return (
-    <header className="month">
-      <button type="button" onClick={() => shift(-1)} aria-label="前の月">
-        ＜
-      </button>
-      <h1>{monthLabel(month)}</h1>
-      <button type="button" onClick={() => shift(1)} aria-label="次の月">
-        ＞
-      </button>
-    </header>
+    <>
+      {withPeriod && (
+        <div className="toggle">
+          {PERIODS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={period === option.value}
+              onClick={() => setPeriod(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <header className="month">
+        {shown !== "all" && (
+          <button type="button" onClick={() => shift(-1)} aria-label="前の月">
+            ＜
+          </button>
+        )}
+        <h1>{periodLabel(month, shown)}</h1>
+        {shown !== "all" && (
+          <button type="button" onClick={() => shift(1)} aria-label="次の月">
+            ＞
+          </button>
+        )}
+      </header>
+    </>
   );
 }

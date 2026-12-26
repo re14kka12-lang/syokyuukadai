@@ -2,18 +2,21 @@
 
 import { BottomNav } from "@/components/BottomNav";
 import { ExpenseChart } from "@/components/ExpenseChart";
+import { MonthlyChart } from "@/components/MonthlyChart";
 import { MonthSwitcher, useMonth } from "@/components/MonthProvider";
 import { useApi } from "@/lib/api";
 import { formatYen, signedYen } from "@/lib/format";
 import type { Summary } from "@/lib/types";
 
 export default function HomePage() {
-  const { month } = useMonth();
-  const { data, error } = useApi<Summary>(month ? `/api/summary?month=${month}` : null);
+  const { month, period } = useMonth();
+  const { data, error } = useApi<Summary>(
+    month ? `/api/summary?month=${month}&period=${period}` : null,
+  );
 
   return (
     <>
-      <MonthSwitcher />
+      <MonthSwitcher withPeriod />
       {error && <p className="error">{error}</p>}
       {data && (
         <>
@@ -30,6 +33,12 @@ export default function HomePage() {
             <ExpenseChart items={data.expenseByCategory} total={data.expense} />
           ) : (
             <p>支出の記録はありません</p>
+          )}
+          {period !== "1" && data.monthly.length > 0 && (
+            <>
+              <h2>月ごとの推移</h2>
+              <MonthlyChart months={data.monthly} />
+            </>
           )}
         </>
       )}
