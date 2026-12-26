@@ -1,0 +1,46 @@
+require "rails_helper"
+
+RSpec.describe "カテゴリのAPI", type: :request do
+  def create_category(name, type = "expense")
+    post "/api/categories", params: { name:, type: }, as: :json
+  end
+
+  it "追加して一覧で返す" do
+    create_category(" 医療費 ")
+    expect(response).to have_http_status(:created)
+
+    get "/api/categories"
+    expect(response.parsed_body.pluck("name")).to eq(%w[医療費])
+  end
+
+  it "同じ種類の中では同じ名前を使えない" do
+    create_category("その他")
+    create_category("その他", "income")
+    expect(response).to have_http_status(:created)
+
+    create_category("その他")
+    expect(response).to have_http_status(:bad_request)
+  end
+
+  it "濁点の有無は別の名前として扱う" do
+    create_category("こみ")
+    create_category("ごみ")
+
+    expect(response).to have_http_status(:created)
+  end
+
+  it "空欄と21文字以上は登録できない" do
+    [ "  ", "あ" * 21 ].each do |name|
+      create_category(name)
+      expect(response).to have_http_status(:bad_request)
+    end
+  end
+
+  it "名前は変更でき、種類は変わらない" do
+    category = Category.create!(name: "娯楽", type: "expense")
+
+    put "/api/categories/#{category.id}", params: { name: "趣味", type: "income" }, as: :json
+
+    expect(response.parsed_body).to include("name" => "趣味", "type" => "expense")
+  end
+end

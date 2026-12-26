@@ -1,0 +1,56 @@
+class Api::TransactionsController < ApplicationController
+  include MonthParam
+
+  before_action :set_transaction, only: %i[show update destroy]
+
+  def index
+    first_day = month_start or return
+
+    transactions = Transaction.in_month(first_day).includes(:category)
+      .order(date: :desc, created_at: :desc, id: :desc)
+    transactions = transactions.where(category_id: params[:categoryId]) if params[:categoryId].present?
+    if params[:q].present?
+      pattern = "%#{Transaction.sanitize_sql_like(params[:q].to_s)}%"
+      transactions = transactions.where(Transaction.arel_table[:memo].matches(pattern, nil, true))
+    end
+
+    render json: transactions
+  end
+
+  def show
+    render json: @transaction
+  end
+
+  def create
+    save(Transaction.new, :created)
+  end
+
+  def update
+    save(@transaction, :ok)
+  end
+
+  def destroy
+    @transaction.destroy!
+    head :no_content
+  end
+
+  private
+
+  def set_transaction
+    @transaction = Transaction.find(params[:id])
+  end
+
+  def save(transaction, status)
+    input = params.permit(:date, :type, :amount, :categoryId, :memo)
+    transaction.assign_attributes(
+      date: input[:date], type: input[:type], amount: input[:amount],
+      category_id: input[:categoryId], memo: input[:memo]
+    )
+
+    if transaction.save
+      render json: transaction, status:
+    else
+      render_errors(transaction)
+    end
+  end
+end
