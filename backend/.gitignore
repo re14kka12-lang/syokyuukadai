@@ -1,0 +1,5 @@
+/log/*
+/tmp/*
+/config/*.key
+/.bundle
+/vendor/bundle
