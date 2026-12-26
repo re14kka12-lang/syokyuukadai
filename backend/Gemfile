@@ -28,3 +28,5 @@ group :development, :test do
 
   gem "rspec-rails", "~> 8.1"
 end
+
+gem "bcrypt", "~> 3.1"

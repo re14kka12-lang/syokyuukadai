@@ -10,7 +10,34 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000004) do
+  create_table "account_entries", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.date "date", null: false
+    t.string "direction", limit: 3, null: false
+    t.integer "amount", null: false
+    t.string "memo", limit: 100, default: "", null: false, collation: "utf8mb4_0900_as_ci"
+    t.datetime "created_at", null: false
+    t.index ["account_id"], name: "index_account_entries_on_account_id"
+    t.check_constraint "`amount` between 1 and 999999999", name: "account_entries_amount_range"
+    t.check_constraint "`direction` in (_utf8mb4'in',_utf8mb4'out')", name: "account_entries_direction_valid"
+  end
+
+  create_table "accounts", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.string "name", limit: 30, null: false, collation: "utf8mb4_0900_as_ci"
+    t.integer "opening_balance", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.index ["name"], name: "index_accounts_on_name", unique: true
+  end
+
+  create_table "app_locks", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.string "passcode_digest", null: false
+    t.integer "failed_attempts", default: 0, null: false
+    t.datetime "locked_until"
+    t.integer "singleton", default: 1, null: false
+    t.index ["singleton"], name: "index_app_locks_on_singleton", unique: true
+  end
+
   create_table "categories", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", limit: 20, null: false, collation: "utf8mb4_0900_as_ci"
     t.string "type", limit: 7, null: false
@@ -33,5 +60,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000003) do
     t.check_constraint "`type` in (_utf8mb4'income',_utf8mb4'expense')", name: "transactions_type_valid"
   end
 
+  add_foreign_key "account_entries", "accounts"
   add_foreign_key "transactions", "categories"
 end
