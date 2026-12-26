@@ -1,7 +1,6 @@
+import { CategoryBadge } from "./CategoryBadge";
 import { formatYen } from "@/lib/format";
 import type { Summary } from "@/lib/types";
-
-const COLORS = ["#4c78a8", "#f58518", "#54a24b", "#e45756", "#72b7b2", "#b279a2", "#9d755d"];
 
 export function ExpenseChart({
   items,
@@ -14,7 +13,6 @@ export function ExpenseChart({
     const before = items.slice(0, index).reduce((sum, other) => sum + other.amount, 0);
     return {
       ...item,
-      color: COLORS[index % COLORS.length],
       start: (before / total) * 100,
       end: ((before + item.amount) / total) * 100,
     };
@@ -33,7 +31,9 @@ export function ExpenseChart({
         {slices.map((slice) => (
           <li key={slice.categoryId} className="row">
             <span className="swatch" style={{ background: slice.color }} />
-            <span className="grow">{slice.name}</span>
+            <span className="grow">
+              <CategoryBadge name={slice.name} color={slice.color} />
+            </span>
             <span>{formatYen(slice.amount)}</span>
             <span className="percent">{Math.round((slice.amount / total) * 100)}%</span>
           </li>

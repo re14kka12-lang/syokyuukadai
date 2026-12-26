@@ -1,12 +1,12 @@
 class Api::TransactionsController < ApplicationController
-  include MonthParam
+  include PeriodParam
 
   before_action :set_transaction, only: %i[show update destroy]
 
   def index
-    first_day = month_start or return
+    range = date_range or return
 
-    transactions = Transaction.in_month(first_day).includes(:category)
+    transactions = Transaction.in_range(range).includes(:category)
       .order(date: :desc, created_at: :desc, id: :desc)
     transactions = transactions.where(category_id: params[:categoryId]) if params[:categoryId].present?
     if params[:q].present?

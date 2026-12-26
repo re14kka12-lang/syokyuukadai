@@ -1,4 +1,4 @@
-import type { Transaction } from "./types";
+import type { EntryType, Transaction } from "./types";
 
 export const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
@@ -13,13 +13,35 @@ export function calendarCells(month: string) {
   return cells;
 }
 
-/** 日付ごとの収入と支出の合計 */
-export function dailyTotals(items: Pick<Transaction, "date" | "type" | "amount">[]) {
-  const totals = new Map<string, { income: number; expense: number }>();
+type Entry = {
+  categoryId: number;
+  name: string;
+  color: string;
+  type: EntryType;
+  amount: number;
+};
+
+/** 日付ごとに、カテゴリ単位で合計する。支出を先に、金額の大きい順に並べる */
+export function dailyEntries(
+  items: Pick<
+    Transaction,
+    "date" | "type" | "amount" | "categoryId" | "categoryName" | "categoryColor"
+  >[],
+) {
+  const days = new Map<string, Entry[]>();
   for (const item of items) {
-    const day = totals.get(item.date) ?? { income: 0, expense: 0 };
-    day[item.type] += item.amount;
-    totals.set(item.date, day);
+    const list = days.get(item.date) ?? [];
+    const found = list.find((entry) => entry.categoryId === item.categoryId);
+    if (found) {
+      found.amount += item.amount;
+    } else {
+      const { categoryId, categoryName: name, categoryColor: color, type, amount } = item;
+      list.push({ categoryId, name, color, type, amount });
+    }
+    days.set(item.date, list);
   }
-  return totals;
+  for (const list of days.values()) {
+    list.sort((a, b) => a.type.localeCompare(b.type) || b.amount - a.amount);
+  }
+  return days;
 }

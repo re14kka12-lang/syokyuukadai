@@ -17,7 +17,8 @@ class Transaction < ApplicationRecord
   validate :date_must_exist
   validate :category_must_match_type
 
-  scope :in_month, ->(first_day) { where(date: first_day.all_month) }
+  # nil..nil は全期間
+  scope :in_range, ->(range) { range.begin ? where(date: range) : all }
 
   def memo=(value)
     super(value.to_s)
@@ -26,7 +27,7 @@ class Transaction < ApplicationRecord
   def as_json(*)
     {
       id:, date: date.iso8601, type:, amount:,
-      categoryId: category_id, categoryName: category.name,
+      categoryId: category_id, categoryName: category.name, categoryColor: category.color,
       memo:, createdAt: created_at.iso8601(3)
     }
   end

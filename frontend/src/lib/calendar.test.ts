@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarCells, dailyTotals } from "./calendar";
+import { calendarCells, dailyEntries } from "./calendar";
 
 describe("カレンダー", () => {
   it("曜日の位置に日付を並べる", () => {
@@ -14,12 +14,25 @@ describe("カレンダー", () => {
     expect(calendarCells("2028-02").filter(Boolean)).toHaveLength(29);
   });
 
-  it("日ごとに収入と支出を分けて合計する", () => {
-    const totals = dailyTotals([
-      { date: "2026-12-25", type: "expense", amount: 800 },
-      { date: "2026-12-25", type: "expense", amount: 200 },
-      { date: "2026-12-25", type: "income", amount: 5000 },
+  it("日ごとにカテゴリ単位で合計し、支出を金額の大きい順に先に並べる", () => {
+    const item = (categoryId: number, type: "income" | "expense", amount: number) => ({
+      date: "2026-12-25",
+      type,
+      amount,
+      categoryId,
+      categoryName: `c${categoryId}`,
+      categoryColor: "#495057",
+    });
+    const entries = dailyEntries([
+      item(1, "expense", 800),
+      item(2, "income", 5000),
+      item(3, "expense", 900),
+      item(1, "expense", 200),
     ]);
-    expect(totals.get("2026-12-25")).toEqual({ income: 5000, expense: 1000 });
+    expect(entries.get("2026-12-25")?.map((e) => [e.categoryId, e.amount])).toEqual([
+      [1, 1000],
+      [3, 900],
+      [2, 5000],
+    ]);
   });
 });

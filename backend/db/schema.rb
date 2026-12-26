@@ -10,10 +10,11 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000003) do
   create_table "categories", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", limit: 20, null: false, collation: "utf8mb4_0900_as_ci"
     t.string "type", limit: 7, null: false
+    t.string "color", limit: 7, default: "#495057", null: false
     t.index ["type", "name"], name: "index_categories_on_type_and_name", unique: true
     t.check_constraint "`type` in (_utf8mb4'income',_utf8mb4'expense')", name: "categories_type_valid"
     t.check_constraint "char_length(`name`) >= 1", name: "categories_name_present"

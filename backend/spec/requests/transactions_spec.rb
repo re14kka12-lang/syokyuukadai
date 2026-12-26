@@ -81,6 +81,27 @@ RSpec.describe "収支のAPI", type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
+  it "半年、1年、全期間をまとめて集計する" do
+    { "2024-05-10" => 1, "2025-12-31" => 10, "2026-01-01" => 100,
+      "2026-07-01" => 1000, "2026-12-31" => 10_000 }.each { |date, amount| create_transaction(date:, amount:) }
+
+    { "1" => 10_000, "6" => 11_000, "12" => 11_100, "all" => 11_111 }.each do |period, expense|
+      get "/api/summary", params: { month: "2026-12", period: }
+      expect(response.parsed_body["expense"]).to eq(expense), "period=#{period}"
+    end
+    expect(response.parsed_body["monthly"].pluck("month").values_at(0, -1)).to eq(%w[2024-05 2026-12])
+
+    get "/api/summary", params: { month: "2026-12", period: "6" }
+    expect(response.parsed_body["monthly"].pluck("month", "expense").first(2))
+      .to eq([ [ "2026-07", 1000 ], [ "2026-08", 0 ] ])
+
+    get "/api/transactions", params: { month: "2026-12", period: "12" }
+    expect(response.parsed_body.size).to eq(3)
+
+    get "/api/summary", params: { month: "2026-12", period: "3" }
+    expect(response).to have_http_status(:bad_request)
+  end
+
   it "月の合計とカテゴリ別の支出を返す" do
     daily = Category.create!(name: "日用品", type: "expense")
     create_transaction(amount: 800)
