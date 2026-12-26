@@ -1,0 +1,112 @@
+"use client";
+
+import { useState } from "react";
+import { BottomNav } from "@/components/BottomNav";
+import { TypeToggle } from "@/components/TypeToggle";
+import { ApiError, request, useApi } from "@/lib/api";
+import type { Category, EntryType } from "@/lib/types";
+
+export default function CategoriesPage() {
+  const { data, error, reload } = useApi<Category[]>("/api/categories");
+  const [type, setType] = useState<EntryType>("expense");
+  const [newName, setNewName] = useState("");
+  const [editing, setEditing] = useState<{ id: number; name: string } | null>(null);
+  const [message, setMessage] = useState("");
+
+  async function save(event: React.FormEvent, action: () => Promise<unknown>, done: () => void) {
+    event.preventDefault();
+    setMessage("");
+    try {
+      await action();
+      done();
+      reload();
+    } catch (failure) {
+      const reason = failure instanceof ApiError ? failure.errors.name : undefined;
+      setMessage(reason ?? "保存できませんでした");
+    }
+  }
+
+  return (
+    <>
+      <header className="title">
+        <h1>カテゴリ設定</h1>
+      </header>
+      <TypeToggle
+        value={type}
+        onChange={(next) => {
+          setType(next);
+          setEditing(null);
+          setMessage("");
+        }}
+      />
+
+      {error && <p className="error">{error}</p>}
+      {message && <p className="error">{message}</p>}
+
+      <ul className="rows">
+        {data
+          ?.filter((category) => category.type === type)
+          .map((category) => (
+            <li key={category.id}>
+              {editing?.id === category.id ? (
+                <form
+                  className="row"
+                  onSubmit={(event) =>
+                    save(
+                      event,
+                      () =>
+                        request(`/api/categories/${category.id}`, "PUT", { name: editing.name }),
+                      () => setEditing(null),
+                    )
+                  }
+                >
+                  <input
+                    className="grow"
+                    value={editing.name}
+                    onChange={(e) => setEditing({ id: category.id, name: e.target.value })}
+                    aria-label="カテゴリ名"
+                    autoFocus
+                  />
+                  <button type="submit">保存</button>
+                  <button type="button" onClick={() => setEditing(null)}>
+                    中止
+                  </button>
+                </form>
+              ) : (
+                <div className="row">
+                  <span className="grow">{category.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setEditing({ id: category.id, name: category.name })}
+                  >
+                    編集
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+      </ul>
+
+      <form
+        className="row"
+        onSubmit={(event) =>
+          save(
+            event,
+            () => request("/api/categories", "POST", { name: newName, type }),
+            () => setNewName(""),
+          )
+        }
+      >
+        <input
+          className="grow"
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          placeholder="新しいカテゴリ名"
+          aria-label="新しいカテゴリ名"
+        />
+        <button type="submit">追加</button>
+      </form>
+      <BottomNav />
+    </>
+  );
+}
