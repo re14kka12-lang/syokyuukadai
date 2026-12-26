@@ -36,6 +36,19 @@ RSpec.describe "カテゴリのAPI", type: :request do
     end
   end
 
+  it "違う色を自動で割り当て、選んだ色に変更できる" do
+    create_category("本")
+    create_category("服")
+    first, second = Category.order(:id).to_a
+    expect(first.color).not_to eq(second.color)
+
+    put "/api/categories/#{first.id}", params: { name: "本", color: "#8d5524" }, as: :json
+    expect(response.parsed_body).to include("color" => "#8d5524")
+
+    put "/api/categories/#{first.id}", params: { name: "本", color: "red" }, as: :json
+    expect(response).to have_http_status(:bad_request)
+  end
+
   it "名前は変更でき、種類は変わらない" do
     category = Category.create!(name: "娯楽", type: "expense")
 

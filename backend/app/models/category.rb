@@ -1,6 +1,12 @@
 class Category < ApplicationRecord
   TYPES = %w[income expense].freeze
 
+  # 画面の色の選択肢(frontend/src/lib/colors.ts)とそろえる
+  COLORS = %w[
+    #e8590c #2f9e44 #1971c2 #ae3ec9 #c92a2a #0c8599
+    #f08c00 #6741d9 #c2255c #5c940d #495057 #8d5524
+  ].freeze
+
   # type 列を継承(STI)ではなく「収入・支出の区分」として使う
   self.inheritance_column = nil
 
@@ -8,13 +14,27 @@ class Category < ApplicationRecord
 
   normalizes :name, with: ->(name) { name.strip }
 
+  # 色の指定がなければ、使われている数が少ない色を選ぶ
+  before_validation :assign_color, on: :create
+
   validates :type, inclusion: { in: TYPES, message: "種類を選んでください" }
   validates :name,
     presence: { message: "カテゴリ名を入力してください" },
     length: { maximum: 20, message: "カテゴリ名は20文字以内で入力してください" },
     uniqueness: { scope: :type, message: "同じ名前のカテゴリがあります" }
+  validates :color, inclusion: { in: COLORS, message: "色を選んでください" }
 
   def as_json(*)
-    { id:, name:, type: }
+    { id:, name:, type:, color: }
+  end
+
+  private
+
+  def assign_color
+    # color 列の初期値のままなら、未指定とみなす
+    return if color_changed?
+
+    used = Category.group(:color).count
+    self.color = COLORS.min_by { |candidate| used.fetch(candidate, 0) }
   end
 end
