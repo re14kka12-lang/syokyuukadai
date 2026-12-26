@@ -1,0 +1,69 @@
+"use client";
+
+import { useState } from "react";
+import { ApiError, request } from "@/lib/api";
+
+/** 初回はパスコードを決め、2回目からは入力して開く */
+export function PasscodeForm({
+  configured,
+  onUnlock,
+}: {
+  configured: boolean;
+  onUnlock: (token: string) => void;
+}) {
+  const [passcode, setPasscode] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [message, setMessage] = useState("");
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!configured && passcode !== confirm) {
+      setMessage("確認用のパスコードが一致しません");
+      return;
+    }
+    try {
+      const path = configured ? "/api/unlock" : "/api/lock";
+      const { token } = await request<{ token: string }>(path, "POST", { passcode });
+      onUnlock(token);
+    } catch (error) {
+      const failure = error instanceof ApiError ? error : undefined;
+      setMessage(failure?.errors.passcode ?? (failure?.reason || "開けませんでした"));
+      setPasscode("");
+      setConfirm("");
+    }
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <p>
+        {configured
+          ? "パスコードを入力してください。"
+          : "口座画面を守るパスコードを決めてください（6〜64文字）。忘れないようにしてください。"}
+      </p>
+      <label>
+        パスコード
+        <input
+          type="password"
+          value={passcode}
+          onChange={(e) => setPasscode(e.target.value)}
+          autoComplete="off"
+        />
+      </label>
+      {!configured && (
+        <label>
+          パスコード（確認）
+          <input
+            type="password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            autoComplete="off"
+          />
+        </label>
+      )}
+      {message && <p className="error">{message}</p>}
+      <button type="submit" className="primary">
+        {configured ? "開く" : "設定して開く"}
+      </button>
+    </form>
+  );
+}
