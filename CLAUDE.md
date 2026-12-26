@@ -43,6 +43,12 @@
 - パスワードやAPIキーをコミットしない（このリポジトリは公開されている）。
 - `git push --force` を使わない。
 
-## 環境を作るときの確認事項
+## 開発で使うコマンド
 
-- ESLintは10系で動作を確認する。問題がなければ10系を採用し、[技術選定書](docs/技術選定書.md)のバージョンを更新する。問題があれば9.39のままにする。
+| 目的 | コマンド |
+| --- | --- |
+| MySQLとAPIの起動 | `docker compose up -d` |
+| 画面の起動 | `cd frontend && npm run dev` |
+| APIのテスト | `docker compose exec -e RAILS_ENV=test api bin/rspec` |
+| APIのコードチェック | `docker compose exec api bin/rubocop` |
+| 画面のコードチェック | `cd frontend && npm run lint && npm run format:check` |

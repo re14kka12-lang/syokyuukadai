@@ -45,7 +45,27 @@ Chrome、Safari、Edgeの最新版を対象にします。
 
 ## セットアップ方法
 
-準備中です。実装が進んだら、インストールと起動の手順を記載します。
+Docker Desktop、Node.js 26、Gitが必要です。
+
+1. リポジトリを取得する。
+   ```sh
+   git clone https://github.com/re14kka12-lang/syokyuukadai.git
+   cd syokyuukadai
+   ```
+2. `.env.example` を `.env` という名前でコピーし、パスワードを設定する。
+3. Docker Desktopを起動し、データベースとAPIを起動する。
+   ```sh
+   docker compose up -d --build
+   ```
+4. 画面を起動する。
+   ```sh
+   cd frontend
+   npm install
+   npm run dev
+   ```
+5. ブラウザで http://127.0.0.1:3000 を開く。
+
+終了するときは、画面を `Ctrl+C` で止めて、`docker compose down` を実行します。記録は残ります。
 
 ## 使用している技術
 
