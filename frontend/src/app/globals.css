@@ -346,3 +346,60 @@ main:has(.calendar) {
 .swatches button[aria-pressed="true"] {
   outline: 3px solid #222;
 }
+
+/* 口座画面のモザイク */
+.masked .secret {
+  filter: blur(8px);
+  user-select: none;
+}
+
+.account {
+  margin: 24px 0;
+  padding-bottom: 16px;
+  border-bottom: 3px solid var(--line);
+}
+
+.balance strong {
+  display: block;
+  font-size: 1.8rem;
+}
+
+.amounts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.panel {
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.chart {
+  margin: 12px 0;
+}
+
+.chart svg {
+  width: 100%;
+}
+
+.chart polyline {
+  fill: none;
+  stroke: var(--income);
+  stroke-width: 2;
+}
+
+.chart polyline.scheduled {
+  stroke-dasharray: 5 4;
+}
+
+.chart .zero {
+  stroke: var(--line);
+}
+
+.chart figcaption {
+  font-size: 0.8rem;
+  color: #666;
+}

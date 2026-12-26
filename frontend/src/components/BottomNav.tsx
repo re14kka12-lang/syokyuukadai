@@ -8,6 +8,7 @@ const MENU = [
   { href: "/calendar", label: "カレンダー" },
   { href: "/transactions", label: "一覧" },
   { href: "/categories", label: "カテゴリ" },
+  { href: "/accounts", label: "口座" },
 ];
 
 /** addHref を指定すると「＋」ボタンを表示する */

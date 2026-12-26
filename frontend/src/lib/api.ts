@@ -7,22 +7,32 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     public errors: FieldErrors = {},
+    public reason = "",
   ) {
     super(`API error ${status}`);
   }
 }
 
-export async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+export async function request<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  token?: string,
+): Promise<T> {
+  const headers: Record<string, string> = {};
+  // 書き込みは JSON だけを受け付けるため、常に指定する
+  if (method !== "GET") headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
+
   const response = await fetch(path, {
     method,
-    // 書き込みは JSON だけを受け付けるため、常に指定する
-    headers: method === "GET" ? undefined : { "Content-Type": "application/json" },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
   });
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
-    throw new ApiError(response.status, data.errors);
+    throw new ApiError(response.status, data.errors, data.message);
   }
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
