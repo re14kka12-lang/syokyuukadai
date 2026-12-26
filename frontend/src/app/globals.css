@@ -204,3 +204,41 @@ form:not(.row) > button {
   text-align: center;
   text-decoration: none;
 }
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.weekday {
+  text-align: center;
+  font-size: 0.8rem;
+  color: #666;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 56px;
+  padding: 2px 0;
+  border-color: var(--line);
+  font-size: 0.65rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.day > span:first-child {
+  font-size: 0.85rem;
+}
+
+.day.today > span:first-child {
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.day[aria-pressed="true"] {
+  border: 2px solid var(--income);
+  background: #eef4fc;
+}
