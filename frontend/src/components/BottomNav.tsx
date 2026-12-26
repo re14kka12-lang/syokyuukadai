@@ -5,17 +5,19 @@ import { usePathname } from "next/navigation";
 
 const MENU = [
   { href: "/", label: "ホーム" },
+  { href: "/calendar", label: "カレンダー" },
   { href: "/transactions", label: "一覧" },
   { href: "/categories", label: "カテゴリ" },
 ];
 
-export function BottomNav({ showAdd = false }: { showAdd?: boolean }) {
+/** addHref を指定すると「＋」ボタンを表示する */
+export function BottomNav({ addHref }: { addHref?: string }) {
   const pathname = usePathname();
 
   return (
     <>
-      {showAdd && (
-        <Link href="/transactions/new" className="add" aria-label="収支を登録する">
+      {addHref && (
+        <Link href={addHref} className="add" aria-label="収支を登録する">
           ＋
         </Link>
       )}

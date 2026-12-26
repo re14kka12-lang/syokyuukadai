@@ -33,7 +33,7 @@ export default function HomePage() {
           )}
         </>
       )}
-      <BottomNav showAdd />
+      <BottomNav addHref="/transactions/new" />
     </>
   );
 }

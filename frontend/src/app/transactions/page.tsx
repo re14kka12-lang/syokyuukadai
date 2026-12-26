@@ -60,7 +60,7 @@ export default function TransactionsPage() {
             </ul>
           </section>
         ))}
-      <BottomNav showAdd />
+      <BottomNav addHref="/transactions/new" />
     </>
   );
 }
