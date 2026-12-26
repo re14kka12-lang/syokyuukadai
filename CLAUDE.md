@@ -52,3 +52,4 @@
 | APIのテスト | `docker compose exec -e RAILS_ENV=test api bin/rspec` |
 | APIのコードチェック | `docker compose exec api bin/rubocop` |
 | 画面のコードチェック | `cd frontend && npm run lint && npm run format:check` |
+| 画面のテスト | `cd frontend && npm test` |

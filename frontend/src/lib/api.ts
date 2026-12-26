@@ -1,0 +1,59 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import type { FieldErrors } from "./types";
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public errors: FieldErrors = {},
+  ) {
+    super(`API error ${status}`);
+  }
+}
+
+export async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    // 書き込みは JSON だけを受け付けるため、常に指定する
+    headers: method === "GET" ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new ApiError(response.status, data.errors);
+  }
+  return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+export const loadErrorMessage = (error: unknown) =>
+  error instanceof ApiError && error.status === 404
+    ? "データが見つかりません"
+    : "読み込めませんでした";
+
+type Result<T> = { key: string; data?: T; error?: string };
+
+/** path が null の間は読み込まない */
+export function useApi<T>(path: string | null) {
+  const [version, setVersion] = useState(0);
+  const [result, setResult] = useState<Result<T>>({ key: "" });
+
+  useEffect(() => {
+    if (!path) return;
+    // 条件が変わった後に届いた古い応答は捨てる
+    let active = true;
+    request<T>(path).then(
+      (data) => active && setResult({ key: path, data }),
+      (error) => active && setResult({ key: path, error: loadErrorMessage(error) }),
+    );
+    return () => {
+      active = false;
+    };
+  }, [path, version]);
+
+  const current = result.key === path ? result : undefined;
+  const reload = useCallback(() => setVersion((value) => value + 1), []);
+
+  return { data: current?.data, error: current?.error, reload };
+}
