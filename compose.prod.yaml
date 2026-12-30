@@ -33,6 +33,12 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:?設定してください}
       APP_HOST: ${DOMAIN:?設定してください}
+    healthcheck:
+      test: ["CMD", "ruby", "-rnet/http", "-e", "exit Net::HTTP.get_response(URI('http://127.0.0.1:3001/up')).is_a?(Net::HTTPSuccess)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
     depends_on:
       db:
         condition: service_healthy
@@ -44,8 +50,15 @@ services:
       args:
         API_ORIGIN: http://api:3001
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 2s
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
   # HTTPS の証明書を自動で取得して、画面に中継する
   proxy:
@@ -60,7 +73,8 @@ services:
       - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
     depends_on:
-      - web
+      web:
+        condition: service_healthy
 
   # 毎日1回、暗号化したバックアップを backups/ に作る
   backup:
