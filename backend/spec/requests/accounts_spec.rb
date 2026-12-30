@@ -100,6 +100,21 @@ RSpec.describe "口座のAPI", type: :request do
     expect(log.string).not_to match(/#{passcode}|秘密の口座|7654321|8765|内緒の支払い/)
   end
 
+  it "口座名と最初の残高を直せる。明細は残り、不正な値は断る" do
+    headers = setup_lock
+    account = user.accounts.create!(name: "A", opening_balance: 1_000)
+    account.entries.create!(date: Date.current, direction: "out", amount: 300)
+
+    put "/api/accounts/#{account.id}", params: { name: "B", openingBalance: "5000" }, headers:, as: :json
+    expect(response.parsed_body).to include("name" => "B", "openingBalance" => 5_000, "balance" => 4_700)
+
+    [ "", "-1", "abc" ].each do |value|
+      put "/api/accounts/#{account.id}", params: { name: "B", openingBalance: value }, headers:, as: :json
+      expect(response).to have_http_status(:bad_request)
+    end
+    expect(account.reload).to have_attributes(opening_balance: 5_000, entries: have_attributes(size: 1))
+  end
+
   it "別の口座の明細は操作できない" do
     headers = setup_lock
     first = user.accounts.create!(name: "A")

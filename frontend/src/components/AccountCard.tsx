@@ -97,6 +97,51 @@ function EntryForm({
   );
 }
 
+/** 口座名と、最初の残高を直す */
+function AccountForm({
+  account,
+  send,
+  onDone,
+}: {
+  account: Account;
+  send: Send;
+  onDone: () => void;
+}) {
+  const [name, setName] = useState(account.name);
+  const [opening, setOpening] = useState(String(account.openingBalance));
+  const [errors, setErrors] = useState<FieldErrors>({});
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setErrors({});
+    const body = { name, openingBalance: opening };
+    if (await send(`/api/accounts/${account.id}`, "PUT", body, setErrors)) onDone();
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="panel">
+      <strong>口座を編集</strong>
+      <label>
+        口座名
+        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+      </label>
+      {errors.name && <p className="error">{errors.name}</p>}
+      <label>
+        最初の残高（円）
+        <input inputMode="numeric" value={opening} onChange={(e) => setOpening(e.target.value)} />
+      </label>
+      {errors.openingBalance && <p className="error">{errors.openingBalance}</p>}
+      <p>最初の残高は、明細を足す前の金額です。直すと現在の残高も変わります。</p>
+      <button type="submit" className="primary">
+        保存
+      </button>
+      <button type="button" onClick={onDone}>
+        中止
+      </button>
+    </form>
+  );
+}
+
 export function AccountCard({
   account,
   revealed,
@@ -108,6 +153,7 @@ export function AccountCard({
 }) {
   // "new" は追加中、数値は編集中の明細
   const [editing, setEditing] = useState<"new" | number | null>(null);
+  const [editingAccount, setEditingAccount] = useState(false);
   const rows = withBalance(account.openingBalance, account.entries);
   const done = rows.filter((row) => !row.scheduled);
   const scheduled = rows.filter((row) => row.scheduled);
@@ -151,6 +197,14 @@ export function AccountCard({
   return (
     <section className="account">
       <h2 className="secret">{account.name}</h2>
+      {revealed &&
+        (editingAccount ? (
+          <AccountForm account={account} send={send} onDone={() => setEditingAccount(false)} />
+        ) : (
+          <button type="button" onClick={() => setEditingAccount(true)}>
+            口座を編集
+          </button>
+        ))}
       <p className="balance">
         現在の残高 <strong className="secret">{formatYen(account.balance)}</strong>
       </p>
