@@ -6,7 +6,7 @@ class Api::TransactionsController < ApplicationController
   def index
     range = date_range or return
 
-    transactions = Transaction.in_range(range).includes(:category)
+    transactions = current_user.transactions.in_range(range).includes(:category)
       .order(date: :desc, created_at: :desc, id: :desc)
     transactions = transactions.where(category_id: params[:categoryId]) if params[:categoryId].present?
     if params[:q].present?
@@ -22,7 +22,7 @@ class Api::TransactionsController < ApplicationController
   end
 
   def create
-    save(Transaction.new, :created)
+    save(current_user.transactions.new, :created)
   end
 
   def update
@@ -37,7 +37,7 @@ class Api::TransactionsController < ApplicationController
   private
 
   def set_transaction
-    @transaction = Transaction.find(params[:id])
+    @transaction = current_user.transactions.find(params[:id])
   end
 
   def save(transaction, status)

@@ -1,6 +1,10 @@
 require "rails_helper"
 
 RSpec.describe "カテゴリのAPI", type: :request do
+  let!(:user) { sign_up }
+
+  before { user.categories.delete_all }
+
   def create_category(name, type = "expense")
     post "/api/categories", params: { name:, type: }, as: :json
   end
@@ -39,7 +43,7 @@ RSpec.describe "カテゴリのAPI", type: :request do
   it "違う色を自動で割り当て、選んだ色に変更できる" do
     create_category("本")
     create_category("服")
-    first, second = Category.order(:id).to_a
+    first, second = user.categories.order(:id).to_a
     expect(first.color).not_to eq(second.color)
 
     put "/api/categories/#{first.id}", params: { name: "本", color: "#8d5524" }, as: :json
@@ -50,7 +54,7 @@ RSpec.describe "カテゴリのAPI", type: :request do
   end
 
   it "名前は変更でき、種類は変わらない" do
-    category = Category.create!(name: "娯楽", type: "expense")
+    category = user.categories.create!(name: "娯楽", type: "expense")
 
     put "/api/categories/#{category.id}", params: { name: "趣味", type: "income" }, as: :json
 

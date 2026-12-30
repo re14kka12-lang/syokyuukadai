@@ -6,5 +6,6 @@
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
   # 口座のパスコード、名前、金額、メモはログに残さない
-  :passcode, :name, :amount, :balance, :memo
+  :passcode, :name, :amount, :balance, :memo,
+  :recovery, :backup, /\Aq\z/
 ]

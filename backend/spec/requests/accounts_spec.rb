@@ -3,7 +3,8 @@ require "rails_helper"
 RSpec.describe "口座のAPI", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
-  let(:passcode) { "246810" }
+  let(:passcode) { "kuma-4821-mori" }
+  let!(:user) { sign_up }
 
   def setup_lock
     post "/api/lock", params: { passcode: }, as: :json
@@ -12,7 +13,7 @@ RSpec.describe "口座のAPI", type: :request do
 
   it "パスコードがないと読み書きできない" do
     setup_lock
-    account = Account.create!(name: "生活費", opening_balance: 1000)
+    account = user.accounts.create!(name: "生活費", opening_balance: 1000)
 
     get "/api/accounts"
     expect(response).to have_http_status(:unauthorized)
@@ -26,23 +27,23 @@ RSpec.describe "口座のAPI", type: :request do
     expect(Account.count).to eq(1)
   end
 
-  it "パスコードは6文字以上で、平文では保存せず、後から上書きできない" do
+  it "パスコードは8文字以上で、平文では保存せず、後から上書きできない" do
     post "/api/lock", params: { passcode: "123" }, as: :json
     expect(response).to have_http_status(:bad_request)
 
     setup_lock
     expect(AppLock.first.passcode_digest).not_to include(passcode)
 
-    post "/api/lock", params: { passcode: "999999" }, as: :json
+    post "/api/lock", params: { passcode: "another-9137" }, as: :json
     expect(response).to have_http_status(:conflict)
   end
 
   it "5回間違えると5分間は正しいパスコードでも開けない" do
     setup_lock
 
-    4.times { post "/api/unlock", params: { passcode: "000000" }, as: :json }
+    4.times { post "/api/unlock", params: { passcode: "wrong-pass-0" }, as: :json }
     expect(response).to have_http_status(:unauthorized)
-    post "/api/unlock", params: { passcode: "000000" }, as: :json
+    post "/api/unlock", params: { passcode: "wrong-pass-0" }, as: :json
     expect(response).to have_http_status(:too_many_requests)
     post "/api/unlock", params: { passcode: }, as: :json
     expect(response).to have_http_status(:too_many_requests)
@@ -101,13 +102,56 @@ RSpec.describe "口座のAPI", type: :request do
 
   it "別の口座の明細は操作できない" do
     headers = setup_lock
-    first = Account.create!(name: "A")
-    second = Account.create!(name: "B")
+    first = user.accounts.create!(name: "A")
+    second = user.accounts.create!(name: "B")
     entry = first.entries.create!(date: Date.current, direction: "in", amount: 1)
 
     delete "/api/accounts/#{second.id}/entries/#{entry.id}", headers: headers
 
     expect(response).to have_http_status(:not_found)
     expect(AccountEntry.count).to eq(1)
+  end
+
+  it "推測されやすいパスコードは設定できない" do
+    [ "000000000", "12345678", "abcdefgh", "password123", "aaaaaaa1", "taro2026x" ].each do |weak|
+      post "/api/lock", params: { passcode: weak }, as: :json
+      expect(response).to have_http_status(:bad_request), weak
+    end
+    expect(AppLock.count).to eq(0)
+  end
+
+  it "ロックすると、発行済みのトークンはすぐに使えなくなる" do
+    headers = setup_lock
+
+    delete "/api/unlock"
+    get "/api/accounts", headers: headers
+
+    expect(response).to have_http_status(:unauthorized)
+  end
+
+  it "今のパスコードを確認して変更できる" do
+    setup_lock
+
+    put "/api/lock", params: { currentPasscode: "wrong-pass-0", passcode: "sora-7305-umi" }, as: :json
+    expect(response).to have_http_status(:bad_request)
+
+    put "/api/lock", params: { currentPasscode: passcode, passcode: "sora-7305-umi" }, as: :json
+    expect(response).to have_http_status(:no_content)
+    post "/api/unlock", params: { passcode: "sora-7305-umi" }, as: :json
+    expect(response).to have_http_status(:ok)
+  end
+
+  it "忘れたパスコードは、ログインのパスワードで再設定でき、口座は残る" do
+    setup_lock
+    user.accounts.create!(name: "生活費")
+
+    post "/api/lock/reset", params: { currentPassword: "wrong", passcode: "sora-7305-umi" }, as: :json
+    expect(response).to have_http_status(:bad_request)
+
+    post "/api/lock/reset", params: { currentPassword: SignUp::PASSWORD, passcode: "sora-7305-umi" }, as: :json
+    expect(response).to have_http_status(:no_content)
+    post "/api/unlock", params: { passcode: "sora-7305-umi" }, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(user.accounts.count).to eq(1)
   end
 end

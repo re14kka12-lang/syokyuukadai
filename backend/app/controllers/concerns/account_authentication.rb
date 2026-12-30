@@ -1,19 +1,16 @@
-# 口座のデータは、パスコードで受け取ったトークンがないと読み書きできない
+# 口座のデータは、ログインに加えて、パスコードで受け取ったトークンがないと読み書きできない
 module AccountAuthentication
   extend ActiveSupport::Concern
 
   included do
-    include QuietLogging
-
     before_action :require_unlock
   end
 
   private
 
   def require_unlock
-    response.headers["Cache-Control"] = "no-store"
     token = request.authorization.to_s.delete_prefix("Bearer ")
-    return if AppLock.first&.valid_token?(token)
+    return if current_session.unlocked_by?(token)
 
     render json: { message: "ロックされています" }, status: :unauthorized
   end

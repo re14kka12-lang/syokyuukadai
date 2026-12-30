@@ -4,11 +4,11 @@ class Api::AccountsController < ApplicationController
   before_action :set_account, only: %i[update destroy]
 
   def index
-    render json: Account.includes(:entries).order(:id)
+    render json: current_user.accounts.includes(:entries).order(:id)
   end
 
   def create
-    save(Account.new, :created)
+    save(current_user.accounts.new, :created)
   end
 
   def update
@@ -23,7 +23,7 @@ class Api::AccountsController < ApplicationController
   private
 
   def set_account
-    @account = Account.find(params[:id])
+    @account = current_user.accounts.find(params[:id])
   end
 
   def save(account, status)

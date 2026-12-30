@@ -10,7 +10,20 @@ class Category < ApplicationRecord
   # type 列を継承(STI)ではなく「収入・支出の区分」として使う
   self.inheritance_column = nil
 
+  # 利用者を登録したときに用意するカテゴリ
+  DEFAULTS = {
+    "expense" => %w[食費 日用品 交通費 娯楽 固定費 その他 インテリア 雑費 ローン],
+    "income" => %w[給与 その他]
+  }.freeze
+
+  belongs_to :user
   has_many :transactions, dependent: :restrict_with_error
+
+  def self.create_defaults!(user)
+    DEFAULTS.each do |type, names|
+      names.each { |name| user.categories.create!(type:, name:) }
+    end
+  end
 
   normalizes :name, with: ->(name) { name.strip }
 
@@ -21,7 +34,7 @@ class Category < ApplicationRecord
   validates :name,
     presence: { message: "カテゴリ名を入力してください" },
     length: { maximum: 20, message: "カテゴリ名は20文字以内で入力してください" },
-    uniqueness: { scope: :type, message: "同じ名前のカテゴリがあります" }
+    uniqueness: { scope: %i[user_id type], message: "同じ名前のカテゴリがあります" }
   validates :color, inclusion: { in: COLORS, message: "色を選んでください" }
 
   def as_json(*)
@@ -34,7 +47,7 @@ class Category < ApplicationRecord
     # color 列の初期値のままなら、未指定とみなす
     return if color_changed?
 
-    used = Category.group(:color).count
+    used = Category.where(user_id:).group(:color).count
     self.color = COLORS.min_by { |candidate| used.fetch(candidate, 0) }
   end
 end

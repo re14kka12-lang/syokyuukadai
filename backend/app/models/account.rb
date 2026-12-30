@@ -1,4 +1,5 @@
 class Account < ApplicationRecord
+  belongs_to :user
   has_many :entries, class_name: "AccountEntry", dependent: :delete_all
 
   self.filter_attributes = %i[name opening_balance]
@@ -8,7 +9,7 @@ class Account < ApplicationRecord
   validates :name,
     presence: { message: "口座名を入力してください" },
     length: { maximum: 30, message: "口座名は30文字以内で入力してください" },
-    uniqueness: { message: "同じ名前の口座があります" }
+    uniqueness: { scope: :user_id, message: "同じ名前の口座があります" }
   validates :opening_balance, numericality: {
     only_integer: true,
     in: 0..Transaction::MAX_AMOUNT,

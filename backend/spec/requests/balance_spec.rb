@@ -1,10 +1,11 @@
 require "rails_helper"
 
 RSpec.describe "現在の残高のAPI", type: :request do
-  let!(:food) { Category.create!(name: "食費", type: "expense") }
+  let!(:user) { sign_up }
+  let(:food) { user.categories.find_by!(name: "食費") }
 
   def spend(amount, date = Date.current)
-    Transaction.create!(date:, type: "expense", amount:, category: food)
+    user.transactions.create!(date:, type: "expense", amount:, category: food)
   end
 
   it "設定前は残高を返さない" do

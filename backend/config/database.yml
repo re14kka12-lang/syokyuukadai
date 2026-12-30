@@ -51,5 +51,5 @@ test:
 production:
   <<: *default
   database: kakeibo_production
-  username: kakeibo
-  password: <%= ENV["KAKEIBO_DATABASE_PASSWORD"] %>
+  # 管理者(root)ではなく、このデータベースだけを使える利用者で接続する
+  username: <%= ENV.fetch("DB_USER", "kakeibo") %>
