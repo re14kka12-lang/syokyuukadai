@@ -25,3 +25,14 @@ describe("収支の入力チェック", () => {
     expect(Object.keys(errors)).toEqual(["date", "categoryId", "memo"]);
   });
 });
+
+describe("日付の入力チェック", () => {
+  it("1900年から2100年まで", () => {
+    for (const date of ["", "1899-12-31", "2101-01-01"]) {
+      expect(validateTransaction({ ...valid, date }).date, date).toBeDefined();
+    }
+    for (const date of ["1900-01-01", "2100-12-31"]) {
+      expect(validateTransaction({ ...valid, date }), date).toEqual({});
+    }
+  });
+});

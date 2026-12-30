@@ -115,4 +115,16 @@ RSpec.describe "収支のAPI", type: :request do
     expect(response.parsed_body["expenseByCategory"].pluck("name", "amount"))
       .to eq([ [ "日用品", 2000 ], [ "食費", 800 ] ])
   end
+
+  it "日付は1900年から2100年まで" do
+    %w[1899-12-31 2101-01-01].each do |date|
+      create_transaction(date:)
+      expect(response).to have_http_status(:bad_request), date
+    end
+
+    %w[1900-01-01 2100-12-31].each do |date|
+      create_transaction(date:)
+      expect(response).to have_http_status(:created), date
+    end
+  end
 end

@@ -6,6 +6,7 @@ import { type Account, type AccountEntry, withBalance } from "@/lib/account";
 import { formatYen, signedYen } from "@/lib/format";
 import type { FieldErrors } from "@/lib/types";
 import { useToday } from "@/lib/useClientDate";
+import { DATE_MAX, DATE_MIN } from "@/lib/validate";
 
 /** 書き込みを実行する。成功したら true、入力の不備は onError に渡す */
 export type Send = (
@@ -65,7 +66,13 @@ function EntryForm({
       </div>
       <label>
         日付（先の日付は予定になります）
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        <input
+          type="date"
+          min={DATE_MIN}
+          max={DATE_MAX}
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
       </label>
       {errors.date && <p className="error">{errors.date}</p>}
       <label>
