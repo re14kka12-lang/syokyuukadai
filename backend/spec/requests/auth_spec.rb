@@ -173,4 +173,16 @@ RSpec.describe "ログインのAPI", type: :request do
     login_from("198.51.100.1", SignUp::PASSWORD)
     expect(response).to have_http_status(:too_many_requests)
   end
+
+  it "ほかのサイトからの書き込みは断る" do
+    sign_up
+
+    %w[cross-site same-site].each do |site|
+      post "/api/logout", as: :json, headers: { "Sec-Fetch-Site" => site }
+      expect(response).to have_http_status(:forbidden), site
+    end
+
+    post "/api/logout", as: :json, headers: { "Sec-Fetch-Site" => "same-origin" }
+    expect(response).to have_http_status(:no_content)
+  end
 end
