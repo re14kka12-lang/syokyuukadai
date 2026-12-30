@@ -56,7 +56,7 @@ class Api::LocksController < ApplicationController
   end
 
   def replace_passcode(lock)
-    lock.passcode = params[:passcode].to_s
+    lock.passcode = params[:passcode].presence
     return render_errors(lock) unless lock.save
 
     lock.update_columns(failed_attempts: 0, locked_until: nil)

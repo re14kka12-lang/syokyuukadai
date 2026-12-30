@@ -169,4 +169,13 @@ RSpec.describe "口座のAPI", type: :request do
     expect(response).to have_http_status(:ok)
     expect(user.accounts.count).to eq(1)
   end
+
+  it "新しいパスコードが空欄なら、変更を成功にしない" do
+    setup_lock
+
+    put "/api/lock", params: { currentPasscode: passcode, passcode: "" }, as: :json
+
+    expect(response).to have_http_status(:bad_request)
+    expect(response.parsed_body["errors"]).to have_key("passcode")
+  end
 end

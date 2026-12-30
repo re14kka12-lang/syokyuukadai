@@ -24,7 +24,7 @@ class User < ApplicationRecord
     length: { in: USERNAME_LENGTH, message: "ユーザーネームは3〜30文字にしてください" },
     format: { with: USERNAME_FORMAT, message: "ユーザーネームに使えるのは、文字、数字、_、- です" },
     uniqueness: { message: "このユーザーネームは使えません" }
-  validate :password_must_be_strong, if: -> { password_digest_changed? }
+  validate :password_must_be_strong, if: -> { new_record? || password_digest_changed? }
 
   # 利用者と記録をすべて消す。参照している側から順に消す
   def withdraw!

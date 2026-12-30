@@ -41,7 +41,7 @@ class Api::AuthController < ApplicationController
       return reject(user, "ユーザーネームか復旧コードが違います")
     end
 
-    user.password = params[:password].to_s
+    user.password = params[:password].presence
     code = user.issue_recovery_code
     return render_errors(user) unless user.save
 

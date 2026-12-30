@@ -9,7 +9,8 @@ class Api::MeController < ApplicationController
     return unless confirm_password(params[:currentPassword])
 
     user = current_user
-    user.password = params[:password].to_s
+    # has_secure_password は空文字を無視するため、空欄は nil にして検証させる
+    user.password = params[:password].presence
     return render_errors(user) unless user.save
 
     # ほかの端末はログアウトする
