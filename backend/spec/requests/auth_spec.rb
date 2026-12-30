@@ -26,26 +26,7 @@ RSpec.describe "ログインのAPI", type: :request do
     expect(response.headers["Set-Cookie"].to_s).to match(/httponly/i).and match(/samesite=strict/i)
   end
 
-  it "招待していないユーザーネームでは登録できない" do
-    post "/api/signup", params: { username: "taro", password: SignUp::PASSWORD }, as: :json
-
-    expect(response).to have_http_status(:bad_request)
-    expect(response.parsed_body["errors"]["username"]).to include("招待されていません")
-    expect(User.count).to eq(0)
-  end
-
-  it "招待は1回だけ使え、退会後は招待し直すまで登録できない" do
-    sign_up
-    expect(Invitation.count).to eq(0)
-
-    post "/api/me/withdraw", params: { currentPassword: SignUp::PASSWORD }, as: :json
-    post "/api/signup", params: { username: "taro", password: SignUp::PASSWORD }, as: :json
-    expect(response).to have_http_status(:bad_request)
-  end
-
   it "弱いパスワードと、使われているユーザーネームは断る" do
-    Invitation.create!(username: "taro")
-
     [ "short1a", "abcdefghijk", "1234567890", "password123", "taro-taro-2026" ].each do |password|
       post "/api/signup", params: { username: "taro", password: }, as: :json
       expect(response).to have_http_status(:bad_request), password
@@ -53,7 +34,6 @@ RSpec.describe "ログインのAPI", type: :request do
     expect(User.count).to eq(0)
 
     sign_up
-    Invitation.create!(username: "taro")
     post "/api/signup", params: { username: " ＴＡＲＯ ", password: SignUp::PASSWORD }, as: :json
     expect(response.parsed_body["errors"]["username"]).to include("使えません")
   end
@@ -62,7 +42,9 @@ RSpec.describe "ログインのAPI", type: :request do
     sign_up("はなこー")
 
     [ "ab", "a b c", "taro@example.com", "a" * 31 ].each do |name|
-      expect(Invitation.new(username: name)).not_to be_valid, name
+      user = User.new(username: name, password: SignUp::PASSWORD)
+      expect(user).not_to be_valid, name
+      expect(user.errors).to have_key(:username), name
     end
   end
 

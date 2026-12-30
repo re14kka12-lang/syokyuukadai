@@ -91,7 +91,7 @@ function AuthForm({ onDone }: { onDone: (recoveryCode?: string) => void }) {
       <header className="title">
         <h1>{TITLES[mode]}</h1>
       </header>
-      {mode === "signup" && <p>招待されたユーザーネームだけ登録できます。</p>}
+      {mode === "signup" && <p>ユーザーネームは3〜30文字です（文字、数字、_、-）。</p>}
       <label>
         ユーザーネーム
         <input

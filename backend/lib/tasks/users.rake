@@ -1,10 +1,14 @@
 namespace :users do
+  desc "登録されているユーザーネームを表示する"
+  task list: :environment do
+    puts User.order(:username).pluck(:username)
+  end
+
   desc "利用をやめてもらう。アカウントと記録をすべて消す (USER_NAME=...)"
   task remove: :environment do
     user = User.find_by(username: ENV["USER_NAME"].to_s)
     abort "利用者が見つかりません" unless user
 
-    Invitation.where(username: user.username).delete_all
     user.withdraw!
     puts "削除しました"
   end

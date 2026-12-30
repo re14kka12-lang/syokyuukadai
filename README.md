@@ -34,7 +34,7 @@
 
 ## ご利用にあたって
 
-- 個人利用や、招待した人の利用を想定しています。管理者が招待したユーザーネームだけがアカウントを作れます。
+- 個人利用を想定しています。画面を開ける人は、誰でもアカウントを作れます。
 - ユーザーネームとパスワードでログインします。メールアドレスは使いません。利用者ごとに記録は分かれ、ほかの利用者の記録は見えません。
 - 「設定」から退会すると、アカウントと記録を削除します。バックアップに残る分は14日で消えます。
 - パスワードを忘れた場合は、登録時に表示される復旧コードで再設定します。パスワードと復旧コードの両方を失くすと、記録を開けません。
@@ -72,11 +72,7 @@ Docker Desktop、Node.js 26、Gitが必要です。
    npm install
    npm run dev
    ```
-5. 自分が使うユーザーネームを招待する。3〜30文字で、文字、数字、`_`、`-` が使えます。
-   ```sh
-   docker compose exec -e USER_NAME=自分のユーザーネーム api bin/rails invites:add
-   ```
-6. ブラウザで http://127.0.0.1:3000 を開き、招待したユーザーネームでアカウントを作る。表示される復旧コードは、必ず控える。
+5. ブラウザで http://127.0.0.1:3000 を開き、アカウントを作る。ユーザーネームは3〜30文字で、文字、数字、`_`、`-` が使える。表示される復旧コードは、必ず控える。
 
 終了するときは、画面を `Ctrl+C` で止めて、`docker compose down` を実行します。記録は残ります。
 
@@ -98,17 +94,15 @@ Dockerが使えるサーバーと、そのサーバーを指すドメイン名�
    docker compose -f compose.prod.yaml --env-file .env.prod up -d --build
    ```
 
-### 招待と利用者の管理
+### 利用者の管理
 
-起動したら、使う人のユーザーネームを招待します。個人利用なら自分の分だけを招待します。招待は登録すると使えなくなるため、退会した人は招待し直します。ユーザーネームは推測できるので、招待したら早めに登録してください。
+公開すると、URLを知っている人は誰でもアカウントを作れます。起動したら自分のアカウントを作り、ときどき利用者の一覧を確認してください。記録は利用者ごとに分かれているため、ほかの人に自分の記録は見えません。
 
 ```sh
-# 招待する（取り消しは invites:remove）
-docker compose -f compose.prod.yaml --env-file .env.prod exec -e USER_NAME=相手のユーザーネーム api bin/rails invites:add
-# 招待中と登録済みのユーザーネームを表示する
-docker compose -f compose.prod.yaml --env-file .env.prod exec api bin/rails invites:list
-# 利用をやめてもらう（記録もすべて消える）
-docker compose -f compose.prod.yaml --env-file .env.prod exec -e USER_NAME=相手のユーザーネーム api bin/rails users:remove
+# 登録されているユーザーネームを表示する
+docker compose -f compose.prod.yaml --env-file .env.prod exec api bin/rails users:list
+# 利用者を削除する（記録もすべて消える）
+docker compose -f compose.prod.yaml --env-file .env.prod exec -e USER_NAME=削除する名前 api bin/rails users:remove
 ```
 
 ### バックアップと復元

@@ -1,8 +1,9 @@
 class User < ApplicationRecord
   include Lockable
-  include HasUsername
 
   PASSWORD_MIN = 10
+  USERNAME_LENGTH = 3..30
+  USERNAME_FORMAT = /\A[\p{L}\p{N}_-]+\z/
 
   has_secure_password validations: false
   has_secure_password :recovery_code, validations: false
@@ -16,7 +17,13 @@ class User < ApplicationRecord
 
   self.filter_attributes = %i[username password_digest recovery_code_digest]
 
-  validates :username, uniqueness: { message: "このユーザーネームは使えません" }
+  # 大文字と小文字、全角と半角は区別しない
+  normalizes :username, with: ->(name) { name.unicode_normalize(:nfkc).strip.downcase }
+
+  validates :username,
+    length: { in: USERNAME_LENGTH, message: "ユーザーネームは3〜30文字にしてください" },
+    format: { with: USERNAME_FORMAT, message: "ユーザーネームに使えるのは、文字、数字、_、- です" },
+    uniqueness: { message: "このユーザーネームは使えません" }
   validate :password_must_be_strong, if: -> { password_digest_changed? }
 
   # 利用者と記録をすべて消す。参照している側から順に消す

@@ -25,13 +25,9 @@ RSpec.describe "管理用のコマンド" do
     expect(user.transactions.sum(:amount)).to eq(800)
   end
 
-  it "招待、取り消し、利用者の削除ができる" do
-    expect { run("invites:add", " Hanako ") }.to output(/招待しました/).to_stdout
-    expect(Invitation.pluck(:username)).to eq(%w[hanako])
-    expect { run("invites:remove", "hanako") }.to output(/取り消しました/).to_stdout
-    expect(Invitation.count).to eq(0)
-
+  it "利用者の一覧と削除ができる" do
     User.create!(username: "taro", password: "Sakura-2026-pass", recovery_code: "abc")
+    expect { run("users:list", "") }.to output("taro\n").to_stdout
     expect { run("users:remove", "taro") }.to output(/削除しました/).to_stdout
     expect(User.count).to eq(0)
   end

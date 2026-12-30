@@ -3,18 +3,11 @@ class Api::AuthController < ApplicationController
   rate_limit to: 10, within: 3.minutes, except: :logout, with: -> { too_many_requests }
 
   def signup
-    # 招待の有無を先に見るので、招待していない名前は使われているかどうかも分からない
-    unless Invitation.exists?(username: params[:username].to_s)
-      return render_field_error(:username, "このユーザーネームは招待されていません。管理者に招待を依頼してください")
-    end
-
     user = User.new(username: params[:username].to_s, password: params[:password].to_s)
     code = user.issue_recovery_code
     saved = User.transaction do
       next false unless user.save
 
-      # 招待は1回だけ使える
-      Invitation.where(username: user.username).delete_all
       Category.create_defaults!(user)
       true
     end
