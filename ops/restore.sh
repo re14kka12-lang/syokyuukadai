@@ -32,7 +32,7 @@ unpack "$file" "$work/target.sql" 2>/dev/null ||
   { echo "ファイルを読み取れないか、内容が不完全です。何も変更していません" >&2; exit 1; }
 
 # 戻す前の状態を保存する。これに失敗したら何も変更しない
-before=$(bash /ops/backup.sh once | sed -n 's/^作成しました: //p')
+before=$(bash /ops/backup.sh local | sed -n 's/^作成しました: //p')
 unpack "$before" "$work/before.sql"
 echo "戻す前の状態を保存しました: $before"
 

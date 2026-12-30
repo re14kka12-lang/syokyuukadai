@@ -117,7 +117,7 @@ docker compose -f compose.prod.yaml --env-file .env.prod exec -e EMAIL=相手の
 
 ### バックアップと復元
 
-`backups/` に、暗号化したバックアップを1日1回作り、14日分を残します。サーバーの故障に備え、別の場所にもコピーしてください。`BACKUP_PASSPHRASE` を失くすと戻せません。
+`backups/` に、暗号化したバックアップを1日1回作り、14日分を残します。`BACKUP_PASSPHRASE` を失くすと戻せないため、サーバーとは別の場所にも保管してください。
 
 ```sh
 # すぐに作る
@@ -130,7 +130,36 @@ docker compose -f compose.prod.yaml --env-file .env.prod start api web
 
 復元は、ファイルを確かめてから始め、直前の状態を `backups/` に保存します。途中で失敗したら、直前の状態に戻します。バックアップより後に退会した人の記録は復元されるため、削除し直してください。
 
-26時間以内のバックアップがないと、`docker compose ps` で `backup` が `unhealthy` になります。通知はしないので、定期的に確認してください。
+#### 外部への保存
+
+サーバーの故障に備え、[rclone](https://rclone.org/) で Google Drive や S3 などにもコピーできます。送るのは暗号化したファイルだけです。
+
+1. 保存先を登録する。画面の質問に答え、保存先に名前（例：`remote`）を付けます。設定は `rclone/` に保存します（認証情報を含むため、GitHubに上げません）。
+   ```sh
+   docker compose -f compose.prod.yaml --env-file .env.prod run --rm --no-deps --entrypoint rclone backup config
+   ```
+2. `.env.prod` の `BACKUP_REMOTE` に `remote:kakeibo` のように設定し、起動し直す。
+3. コピーできるか確かめる。
+   ```sh
+   docker compose -f compose.prod.yaml --env-file .env.prod up -d --build backup
+   docker compose -f compose.prod.yaml --env-file .env.prod exec backup bash /ops/backup.sh once
+   ```
+
+外部でも14日を過ぎたファイルは削除します。サーバーを作り直した場合は、次のコマンドで取り戻してから復元します。
+
+```sh
+docker compose -f compose.prod.yaml --env-file .env.prod exec backup bash -c 'rclone copy "$BACKUP_REMOTE" /backups'
+```
+
+#### 失敗の通知
+
+`.env.prod` の `ALERT_EMAIL` を設定すると、バックアップの作成や外部へのコピーに失敗したときにメールで知らせます（1日1回まで）。届くかは、次のコマンドで確かめます。
+
+```sh
+docker compose -f compose.prod.yaml --env-file .env.prod exec backup bash /ops/backup.sh notify
+```
+
+サーバーやバックアップの仕組み自体が止まると、通知は届きません。26時間以内に成功していないと、`docker compose ps` で `backup` が `unhealthy` になるので、ときどき確認してください。
 
 ## 使用している技術
 
