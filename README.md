@@ -84,6 +84,19 @@ Docker Desktop、Node.js 26、Gitが必要です。
 docker compose exec -e USER_NAME=自分のユーザーネーム api bin/rails users:claim_legacy
 ```
 
+## コードの確認
+
+プルリクエストと `main` への反映で、GitHub Actions が次のチェックを実行します。手元でも同じ確認ができます。
+
+```sh
+docker compose exec -e RAILS_ENV=test api bin/rspec
+docker compose exec api bin/rubocop
+docker compose exec api bin/brakeman
+docker compose exec api bin/bundler-audit check --update
+cd frontend
+npm run lint && npm run format:check && npm run typecheck && npm test
+```
+
 ## 本番環境で動かす
 
 Dockerが使えるサーバーと、そのサーバーを指すドメイン名が必要です。80番と443番のポートを開けます。バックアップの失敗をメールで知らせる場合は、SMTP サーバー（メール配信サービス）も必要です。
