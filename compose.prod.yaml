@@ -69,23 +69,37 @@ services:
 
   # 毎日1回、暗号化したバックアップを backups/ に作る
   backup:
-    image: mysql:9.7
+    build:
+      context: ./ops
+      dockerfile: Dockerfile.backup
     restart: unless-stopped
     environment:
       <<: *db-env
       MYSQL_PWD: ${DB_PASSWORD}
       BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:?設定してください}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      # 外部の保存先(空なら、サーバー内だけに保存する)
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-}
+      RCLONE_CONFIG: /config/rclone/rclone.conf
+      # 失敗の通知先(空なら送らない)
+      ALERT_EMAIL: ${ALERT_EMAIL:-}
+      SMTP_ADDRESS: ${SMTP_ADDRESS}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_TLS: ${SMTP_TLS:-required}
+      MAIL_FROM: ${MAIL_FROM}
     entrypoint: ["bash", "/ops/backup.sh"]
     command: ["daily"]
-    # 26時間以内のバックアップがなければ、docker compose ps で unhealthy になる
+    # 26時間以内のバックアップ(と外部へのコピー)がなければ、docker compose ps で unhealthy になる
     healthcheck:
-      test: ["CMD-SHELL", "test -n \"$$(find /backups -name 'kakeibo-*.sql.gz.enc' -mmin -1560)\""]
+      test: ["CMD-SHELL", "test -n \"$$(find /backups -name 'kakeibo-*.sql.gz.enc' -mmin -1560)\" && { test -z \"$$BACKUP_REMOTE\" || test -n \"$$(find /backups -name .last-copy -mmin -1560)\"; }"]
       interval: 5m
       start_period: 5m
     volumes:
       - ./ops:/ops:ro
       - ./backups:/backups
+      - ./rclone:/config/rclone
     depends_on:
       db:
         condition: service_healthy
