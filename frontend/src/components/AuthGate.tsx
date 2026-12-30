@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { RecoveryCode } from "./RecoveryCode";
 import { ApiError, LOGIN_REQUIRED, request } from "@/lib/api";
+import { validatePassword, validateRequired, validateUsername } from "@/lib/validate";
 
 type Mode = "login" | "signup" | "reset";
 
@@ -67,6 +68,17 @@ function AuthForm({ onDone }: { onDone: (recoveryCode?: string) => void }) {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    // ログインは入力の有無だけを確認する(条件を変えても、前のパスワードで入れるように)
+    const problem =
+      (mode === "signup"
+        ? validateUsername(username)
+        : validateRequired(username, "ユーザーネーム")) ??
+      (mode === "reset" ? validateRequired(code, "復旧コード") : undefined) ??
+      (mode === "login" ? validateRequired(password, "パスワード") : validatePassword(password));
+    if (problem) {
+      setMessage(problem);
+      return;
+    }
     if (mode !== "login" && password !== confirm) {
       setMessage("確認用のパスワードが一致しません");
       return;

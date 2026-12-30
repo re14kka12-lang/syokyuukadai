@@ -109,4 +109,30 @@ RSpec.describe "ログインのAPI", type: :request do
     post "/api/password_reset", params: reset, as: :json
     expect(response).to have_http_status(:unauthorized)
   end
+
+  it "パスワードが空欄の登録は、理由を返す" do
+    post "/api/signup", params: { username: "hanako", password: "" }, as: :json
+
+    expect(response).to have_http_status(:bad_request)
+    expect(response.parsed_body["errors"]).to have_key("password")
+  end
+
+  it "新しいパスワードが空欄なら、変更を成功にしない" do
+    sign_up
+    put "/api/me/password", params: { currentPassword: SignUp::PASSWORD, password: "" }, as: :json
+
+    expect(response).to have_http_status(:bad_request)
+    expect(response.parsed_body["errors"]).to have_key("password")
+  end
+
+  it "再設定で新しいパスワードが空欄なら、復旧コードも変えない" do
+    user = sign_up
+    code = user.issue_recovery_code
+    user.save!
+
+    post "/api/password_reset", params: { username: "taro", recoveryCode: code, password: "" }, as: :json
+
+    expect(response).to have_http_status(:bad_request)
+    expect(user.reload.verify_recovery_code(code)).to be(true)
+  end
 end

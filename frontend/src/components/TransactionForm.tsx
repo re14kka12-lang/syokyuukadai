@@ -5,7 +5,7 @@ import { useState } from "react";
 import { TypeToggle } from "./TypeToggle";
 import { ApiError, request, useApi } from "@/lib/api";
 import type { Category, EntryType, FieldErrors, Transaction } from "@/lib/types";
-import { validateTransaction } from "@/lib/validate";
+import { DATE_MAX, DATE_MIN, validateTransaction } from "@/lib/validate";
 
 export function TransactionForm({
   transaction,
@@ -87,7 +87,13 @@ export function TransactionForm({
 
         <label>
           日付
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <input
+            type="date"
+            min={DATE_MIN}
+            max={DATE_MAX}
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
         </label>
         {fieldError("date")}
 

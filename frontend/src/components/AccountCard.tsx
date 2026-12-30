@@ -6,6 +6,8 @@ import { type Account, type AccountEntry, withBalance } from "@/lib/account";
 import { formatYen, signedYen } from "@/lib/format";
 import type { FieldErrors } from "@/lib/types";
 import { useToday } from "@/lib/useClientDate";
+import { useSubmit } from "@/lib/useSubmit";
+import { DATE_MAX, DATE_MIN, validateAccount, validateAccountEntry } from "@/lib/validate";
 
 /** 書き込みを実行する。成功したら true、入力の不備は onError に渡す */
 export type Send = (
@@ -35,18 +37,25 @@ function EntryForm({
   const [memo, setMemo] = useState(entry?.memo ?? "");
   const [errors, setErrors] = useState<FieldErrors>({});
   const base = `/api/accounts/${accountId}/entries`;
+  const { sending, run } = useSubmit();
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    setErrors({});
+    const found = validateAccountEntry({ date, amount, memo });
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
     const body = { date, direction, amount, memo };
     const path = entry ? `${base}/${entry.id}` : base;
-    if (await send(path, entry ? "PUT" : "POST", body, setErrors)) onDone();
+    await run(async () => {
+      if (await send(path, entry ? "PUT" : "POST", body, setErrors)) onDone();
+    });
   }
 
   async function remove() {
     if (!window.confirm("この明細を削除しますか？")) return;
-    if (await send(`${base}/${entry?.id}`, "DELETE", undefined, setErrors)) onDone();
+    await run(async () => {
+      if (await send(`${base}/${entry?.id}`, "DELETE", undefined, setErrors)) onDone();
+    });
   }
 
   return (
@@ -65,7 +74,13 @@ function EntryForm({
       </div>
       <label>
         日付（先の日付は予定になります）
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        <input
+          type="date"
+          min={DATE_MIN}
+          max={DATE_MAX}
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
       </label>
       {errors.date && <p className="error">{errors.date}</p>}
       <label>
@@ -82,11 +97,11 @@ function EntryForm({
         />
       </label>
       {errors.memo && <p className="error">{errors.memo}</p>}
-      <button type="submit" className="primary">
+      <button type="submit" className="primary" disabled={sending}>
         保存
       </button>
       {entry && (
-        <button type="button" className="danger" onClick={remove}>
+        <button type="button" className="danger" onClick={remove} disabled={sending}>
           削除
         </button>
       )}
@@ -110,12 +125,17 @@ function AccountForm({
   const [name, setName] = useState(account.name);
   const [opening, setOpening] = useState(String(account.openingBalance));
   const [errors, setErrors] = useState<FieldErrors>({});
+  const { sending, run } = useSubmit();
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    setErrors({});
     const body = { name, openingBalance: opening };
-    if (await send(`/api/accounts/${account.id}`, "PUT", body, setErrors)) onDone();
+    const found = validateAccount(body);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+    await run(async () => {
+      if (await send(`/api/accounts/${account.id}`, "PUT", body, setErrors)) onDone();
+    });
   }
 
   return (
@@ -132,7 +152,7 @@ function AccountForm({
       </label>
       {errors.openingBalance && <p className="error">{errors.openingBalance}</p>}
       <p>最初の残高は、明細を足す前の金額です。直すと現在の残高も変わります。</p>
-      <button type="submit" className="primary">
+      <button type="submit" className="primary" disabled={sending}>
         保存
       </button>
       <button type="button" onClick={onDone}>
@@ -157,10 +177,11 @@ export function AccountCard({
   const rows = withBalance(account.openingBalance, account.entries);
   const done = rows.filter((row) => !row.scheduled);
   const scheduled = rows.filter((row) => row.scheduled);
+  const { sending, run } = useSubmit();
 
   async function removeAccount() {
     if (!window.confirm("この口座と明細をすべて削除しますか？")) return;
-    await send(`/api/accounts/${account.id}`, "DELETE", undefined, () => {});
+    await run(() => send(`/api/accounts/${account.id}`, "DELETE", undefined, () => {}));
   }
 
   const list = (items: typeof rows) => (
@@ -243,7 +264,7 @@ export function AccountCard({
       <h3>これまでの入出金</h3>
       {done.length === 0 ? <p>記録はありません</p> : list([...done].reverse())}
       {revealed && (
-        <button type="button" className="danger" onClick={removeAccount}>
+        <button type="button" className="danger" onClick={removeAccount} disabled={sending}>
           この口座を削除
         </button>
       )}

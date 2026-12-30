@@ -8,6 +8,7 @@ import { SecretForm } from "@/components/SecretForm";
 import { WithdrawForm } from "@/components/WithdrawForm";
 import { request, useApi } from "@/lib/api";
 import type { Me } from "@/lib/types";
+import { validatePasscode, validatePassword } from "@/lib/validate";
 
 export default function SettingsPage() {
   const me = useApi<Me>("/api/me");
@@ -41,7 +42,7 @@ export default function SettingsPage() {
         title="パスワードの変更"
         fields={[
           { name: "currentPassword", label: "今のパスワード" },
-          { name: "password", label: "新しいパスワード", confirm: true },
+          { name: "password", label: "新しいパスワード", confirm: true, check: validatePassword },
         ]}
         send={(values) => request("/api/me/password", "PUT", values)}
       />
@@ -52,7 +53,12 @@ export default function SettingsPage() {
             title="パスコードの変更"
             fields={[
               { name: "currentPasscode", label: "今のパスコード" },
-              { name: "passcode", label: "新しいパスコード", confirm: true },
+              {
+                name: "passcode",
+                label: "新しいパスコード",
+                confirm: true,
+                check: validatePasscode,
+              },
             ]}
             send={(values) => request("/api/lock", "PUT", values)}
           />
@@ -60,7 +66,12 @@ export default function SettingsPage() {
             title="パスコードを忘れた"
             fields={[
               { name: "currentPassword", label: "ログインのパスワード" },
-              { name: "passcode", label: "新しいパスコード", confirm: true },
+              {
+                name: "passcode",
+                label: "新しいパスコード",
+                confirm: true,
+                check: validatePasscode,
+              },
             ]}
             send={(values) => request("/api/lock/reset", "POST", values)}
           />

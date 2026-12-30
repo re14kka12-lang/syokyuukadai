@@ -44,8 +44,8 @@ class Category < ApplicationRecord
   private
 
   def assign_color
-    # color 列の初期値のままなら、未指定とみなす
-    return if color_changed?
+    # 初期値と同じ色を指定すると color_changed? が false になるため、指定の有無で判定する
+    return if color_came_from_user?
 
     used = Category.where(user_id:).group(:color).count
     self.color = COLORS.min_by { |candidate| used.fetch(candidate, 0) }

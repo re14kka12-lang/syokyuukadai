@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ApiError, request } from "@/lib/api";
+import { validateRequired } from "@/lib/validate";
 
 /** 記録をファイルに書き出し、ファイルから戻す */
 export function BackupPanel({ needsPasscode }: { needsPasscode: boolean }) {
@@ -12,7 +13,13 @@ export function BackupPanel({ needsPasscode }: { needsPasscode: boolean }) {
   const [sending, setSending] = useState(false);
   const secrets = { currentPassword: password, passcode };
 
+  const missing = () =>
+    validateRequired(password, "ログインのパスワード") ??
+    (needsPasscode ? validateRequired(passcode, "口座のパスコード") : undefined);
+
   async function run(action: () => Promise<string>) {
+    const problem = missing();
+    if (problem) return setMessage(problem);
     setSending(true);
     setMessage("");
     try {
@@ -43,6 +50,8 @@ export function BackupPanel({ needsPasscode }: { needsPasscode: boolean }) {
 
   const restore = () => {
     if (!file) return setMessage("バックアップのファイルを選んでください");
+    const problem = missing();
+    if (problem) return setMessage(problem);
     if (!window.confirm("今の記録をすべて消して、ファイルの内容に置き換えます。よろしいですか？")) {
       return;
     }
