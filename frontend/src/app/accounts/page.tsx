@@ -4,7 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { AccountBook } from "@/components/AccountBook";
 import { BottomNav } from "@/components/BottomNav";
 import { PasscodeForm } from "@/components/PasscodeForm";
-import { useApi } from "@/lib/api";
+import { request, useApi } from "@/lib/api";
+
+// サーバー側でもトークンを使えなくする。失敗しても期限で切れる
+const revoke = () => void request("/api/unlock", "DELETE").catch(() => {});
 
 export default function AccountsPage() {
   const status = useApi<{ configured: boolean }>("/api/lock");
@@ -12,12 +15,19 @@ export default function AccountsPage() {
   const [token, setToken] = useState("");
   const { reload } = status;
   const lock = useCallback(() => {
+    revoke();
     setToken("");
     reload();
   }, [reload]);
 
   // Next.js は別の画面に移っても状態を残すことがあるため、離れるときに必ずトークンを捨てる
-  useEffect(() => () => setToken(""), []);
+  useEffect(
+    () => () => {
+      revoke();
+      setToken("");
+    },
+    [],
+  );
 
   return (
     <>

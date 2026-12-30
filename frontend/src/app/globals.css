@@ -408,3 +408,14 @@ main:has(.calendar) {
   filter: blur(8px);
   user-select: none;
 }
+
+.code {
+  font-family: ui-monospace, monospace;
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+summary {
+  cursor: pointer;
+}

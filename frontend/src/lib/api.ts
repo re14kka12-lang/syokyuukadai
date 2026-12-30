@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FieldErrors } from "./types";
 
+/** ログインが切れたときに window へ送るイベント */
+export const LOGIN_REQUIRED = "login-required";
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -32,6 +35,7 @@ export async function request<T>(
   });
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
+    if (data.code === "login_required") window.dispatchEvent(new Event(LOGIN_REQUIRED));
     throw new ApiError(response.status, data.errors, data.message);
   }
   return (response.status === 204 ? undefined : await response.json()) as T;
