@@ -255,9 +255,29 @@ main:has(.calendar) {
   text-decoration: underline;
 }
 
+/* 本物のカレンダーに合わせ、日曜日と祝日は赤、土曜日は青 */
+.weekday.rest,
+.day.rest .number {
+  color: var(--expense);
+}
+
+.weekday.saturday,
+.day.saturday .number {
+  color: var(--income);
+}
+
+.day.rest {
+  border-color: var(--expense);
+}
+
 .day[aria-pressed="true"] {
   border: 2px solid var(--income);
   background: #eef4fc;
+}
+
+/* 選んでいる日が日曜日や祝日でも、赤い枠は残す */
+.day.rest[aria-pressed="true"] {
+  border-color: var(--expense);
 }
 
 .entry {
