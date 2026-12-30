@@ -1,0 +1,85 @@
+# 本番用。使い方は README の「本番環境で動かす」を参照
+name: kakeibo-prod
+
+x-db-env: &db-env
+  DB_HOST: db
+  DB_USER: kakeibo
+  DB_NAME: kakeibo_production
+
+services:
+  db:
+    image: mysql:9.7
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?設定してください}
+      MYSQL_DATABASE: kakeibo_production
+      MYSQL_USER: kakeibo
+      MYSQL_PASSWORD: ${DB_PASSWORD:?設定してください}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysqladmin ping -h 127.0.0.1 -uroot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    restart: unless-stopped
+    environment:
+      <<: *db-env
+      DB_PASSWORD: ${DB_PASSWORD}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?設定してください}
+      APP_HOST: ${DOMAIN:?設定してください}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        API_ORIGIN: http://api:3001
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  # HTTPS の証明書を自動で取得して、画面に中継する
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - web
+
+  # 毎日1回、暗号化したバックアップを backups/ に作る
+  backup:
+    image: mysql:9.7
+    restart: unless-stopped
+    environment:
+      <<: *db-env
+      MYSQL_PWD: ${DB_PASSWORD}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:?設定してください}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    entrypoint: ["bash", "/ops/backup.sh"]
+    command: ["daily"]
+    volumes:
+      - ./ops:/ops:ro
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  caddy-data:
