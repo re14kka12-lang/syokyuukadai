@@ -6,6 +6,11 @@ class Api::AuthController < ApplicationController
   rate_limit to: 10, within: 3.minutes, except: :logout, with: -> { too_many_requests }
 
   def signup
+    # 招待の有無を先に見るので、招待していないアドレスは登録済みかどうかも分からない
+    unless Invitation.exists?(email: params[:email].to_s)
+      return render_field_error(:email, "このメールアドレスは招待されていません。管理者に招待を依頼してください")
+    end
+
     User.discard_unverified(params[:email].to_s)
     user = User.new(email: params[:email].to_s, password: params[:password].to_s)
     code = user.issue_recovery_code

@@ -26,7 +26,17 @@ RSpec.describe "ログインのAPI", type: :request do
     expect(response.headers["Set-Cookie"].to_s).to match(/httponly/i).and match(/samesite=strict/i)
   end
 
+  it "招待していないアドレスでは登録できない" do
+    post "/api/signup", params: { email: "taro@example.com", password: SignUp::PASSWORD }, as: :json
+
+    expect(response).to have_http_status(:bad_request)
+    expect(response.parsed_body["errors"]["email"]).to include("招待されていません")
+    expect(User.count).to eq(0)
+  end
+
   it "弱いパスワードと、登録済みのメールアドレスは断る" do
+    Invitation.create!(email: "taro@example.com")
+
     [ "short1a", "abcdefghijk", "1234567890", "password123", "taro-taro-2026" ].each do |password|
       post "/api/signup", params: { email: "taro@example.com", password: }, as: :json
       expect(response).to have_http_status(:bad_request), password

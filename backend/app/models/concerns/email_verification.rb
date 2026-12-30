@@ -36,9 +36,14 @@ module EmailVerification
         next false
       end
 
+      first_time = !email_verified?
       self.email = code_destination
       assign_attributes(pending_email: nil, code_digest: nil, code_expires_at: nil, email_verified_at: Time.current)
-      save
+      next false unless save
+
+      # 招待は1回だけ使える
+      Invitation.where(email:).delete_all if first_time
+      true
     end
   end
 

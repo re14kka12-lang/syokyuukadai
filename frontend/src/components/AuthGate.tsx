@@ -99,6 +99,7 @@ function AuthForm({ onDone }: { onDone: (recoveryCode?: string) => void }) {
       <header className="title">
         <h1>{TITLES[mode]}</h1>
       </header>
+      {mode === "signup" && <p>招待されたメールアドレスだけ登録できます。</p>}
       <label>
         メールアドレス
         <input

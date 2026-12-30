@@ -1,4 +1,14 @@
 namespace :users do
+  desc "利用をやめてもらう。アカウントと記録をすべて消す (EMAIL=...)"
+  task remove: :environment do
+    user = User.find_by(email: ENV["EMAIL"].to_s)
+    abort "利用者が見つかりません" unless user
+
+    Invitation.where(email: user.email).delete_all
+    user.withdraw!
+    puts "削除しました"
+  end
+
   desc "ログイン機能を追加する前の記録を、指定した利用者に引き継ぐ (EMAIL=...)"
   task claim_legacy: :environment do
     user = User.find_by(email: ENV["EMAIL"].to_s)

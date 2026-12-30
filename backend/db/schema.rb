@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_000003) do
   create_table "account_entries", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.date "date", null: false
@@ -53,6 +53,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000002) do
     t.index ["user_id", "type", "name"], name: "index_categories_on_user_id_and_type_and_name", unique: true
     t.check_constraint "`type` in (_utf8mb4'income',_utf8mb4'expense')", name: "categories_type_valid"
     t.check_constraint "char_length(`name`) >= 1", name: "categories_name_present"
+  end
+
+  create_table "invitations", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.string "email", limit: 254, null: false
+    t.datetime "created_at", null: false
+    t.index ["email"], name: "index_invitations_on_email", unique: true
   end
 
   create_table "sessions", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|

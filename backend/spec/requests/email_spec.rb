@@ -27,6 +27,16 @@ RSpec.describe "メールアドレスの確認と変更", type: :request do
     expect(response).to have_http_status(:ok)
   end
 
+  it "招待は確認が済むと使えなくなり、退会後は招待し直すまで登録できない" do
+    sign_up(verified: false)
+    verify(last_code)
+    expect(Invitation.count).to eq(0)
+
+    post "/api/me/withdraw", params: { currentPassword: SignUp::PASSWORD }, as: :json
+    post "/api/signup", params: { email: "taro@example.com", password: SignUp::PASSWORD }, as: :json
+    expect(response).to have_http_status(:bad_request)
+  end
+
   it "5回間違えたコードは使えなくなる" do
     sign_up(verified: false)
     code = last_code
