@@ -51,5 +51,7 @@
 | 画面の起動 | `cd frontend && npm run dev` |
 | APIのテスト | `docker compose exec -e RAILS_ENV=test api bin/rspec` |
 | APIのコードチェック | `docker compose exec api bin/rubocop` |
+| APIの脆弱性の検査 | `docker compose exec api bin/brakeman && docker compose exec api bin/bundler-audit check --update` |
+| 画面の型チェック | `cd frontend && npm run typecheck` |
 | 画面のコードチェック | `cd frontend && npm run lint && npm run format:check` |
 | 画面のテスト | `cd frontend && npm test` |
