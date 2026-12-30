@@ -80,7 +80,13 @@ export function CurrentBalance() {
           <button type="submit" className="primary" disabled={sending}>
             保存
           </button>
-          <button type="button" onClick={() => setEditing(false)}>
+          <button
+            type="button"
+            onClick={() => {
+              setEditing(false);
+              setInput("");
+            }}
+          >
             中止
           </button>
         </form>

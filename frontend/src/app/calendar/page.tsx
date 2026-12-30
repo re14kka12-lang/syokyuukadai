@@ -64,7 +64,7 @@ export default function CalendarPage() {
                     <span key={entry.categoryId} className="entry" style={tint(entry.color)}>
                       <span>{entry.name}</span>
                       <span className={`entry-amount ${entry.type}`}>
-                        {entry.type === "income" ? "+" : "-"}
+                        {entry.type === "income" ? "＋" : "−"}
                         {entry.amount.toLocaleString("ja-JP")}
                       </span>
                     </span>

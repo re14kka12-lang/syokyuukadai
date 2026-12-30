@@ -25,7 +25,9 @@ export function AccountBook({ token, onLock }: { token: string; onLock: () => vo
   const fail = useCallback(
     (error: unknown, fallback: string) => {
       if (error instanceof ApiError && error.status === 401) onLock();
-      else setMessage(fallback);
+      else if (error instanceof ApiError && error.status === 404) {
+        setMessage("データが見つかりません");
+      } else setMessage(fallback);
     },
     [onLock],
   );
