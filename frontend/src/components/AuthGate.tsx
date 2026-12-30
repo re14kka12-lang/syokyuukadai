@@ -2,9 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { RecoveryCode } from "./RecoveryCode";
-import { VerifyEmail } from "./VerifyEmail";
 import { ApiError, LOGIN_REQUIRED, request } from "@/lib/api";
-import type { Me } from "@/lib/types";
 
 type Mode = "login" | "signup" | "reset";
 
@@ -17,15 +15,11 @@ const TITLES: Record<Mode, string> = {
 /** ログインするまで、中の画面を表示しない */
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<"loading" | "out" | "in" | "error">("loading");
-  const [me, setMe] = useState<Me>();
   const [recoveryCode, setRecoveryCode] = useState("");
 
   const check = useCallback(() => {
-    request<Me>("/api/me").then(
-      (data) => {
-        setMe(data);
-        setState("in");
-      },
+    request("/api/me").then(
+      () => setState("in"),
       (error) => setState(error instanceof ApiError && error.status === 401 ? "out" : "error"),
     );
   }, []);
@@ -42,9 +36,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   if (recoveryCode) {
     return <RecoveryCode code={recoveryCode} onClose={() => setRecoveryCode("")} />;
   }
-  if (state === "in" && me) {
-    return me.verified ? children : <VerifyEmail me={me} onChange={check} />;
-  }
+  if (state === "in") return children;
 
   return (
     <AuthForm
@@ -59,7 +51,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
 function AuthForm({ onDone }: { onDone: (recoveryCode?: string) => void }) {
   const [mode, setMode] = useState<Mode>("login");
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [code, setCode] = useState("");
@@ -83,7 +75,7 @@ function AuthForm({ onDone }: { onDone: (recoveryCode?: string) => void }) {
     setMessage("");
     const path = { login: "/api/login", signup: "/api/signup", reset: "/api/password_reset" }[mode];
     try {
-      const body = { email, password, recoveryCode: mode === "reset" ? code : undefined };
+      const body = { username, password, recoveryCode: mode === "reset" ? code : undefined };
       const result = await request<{ recoveryCode?: string }>(path, "POST", body);
       onDone(result.recoveryCode);
     } catch (error) {
@@ -99,14 +91,15 @@ function AuthForm({ onDone }: { onDone: (recoveryCode?: string) => void }) {
       <header className="title">
         <h1>{TITLES[mode]}</h1>
       </header>
-      {mode === "signup" && <p>招待されたメールアドレスだけ登録できます。</p>}
+      {mode === "signup" && <p>招待されたユーザーネームだけ登録できます。</p>}
       <label>
-        メールアドレス
+        ユーザーネーム
         <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
           autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
         />
       </label>
       {mode === "reset" && (

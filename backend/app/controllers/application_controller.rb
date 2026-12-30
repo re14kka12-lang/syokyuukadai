@@ -7,7 +7,6 @@ class ApplicationController < ActionController::API
   before_action { response.headers["Cache-Control"] = "no-store" }
   before_action :require_json, if: -> { request.post? || request.put? || request.patch? }
   before_action :require_login
-  before_action :require_verified_email
 
   rescue_from ActiveRecord::RecordNotFound do
     render json: { message: "データが見つかりません" }, status: :not_found
@@ -31,13 +30,6 @@ class ApplicationController < ActionController::API
     return if current_session
 
     render json: { code: "login_required", message: "ログインしてください" }, status: :unauthorized
-  end
-
-  # メールアドレスを確認するまで、記録は使えない
-  def require_verified_email
-    return if current_user.nil? || current_user.email_verified?
-
-    render json: { code: "email_unverified", message: "メールアドレスを確認してください" }, status: :forbidden
   end
 
   def start_session(user)

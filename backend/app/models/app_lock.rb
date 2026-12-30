@@ -17,7 +17,7 @@ class AppLock < ApplicationRecord
   private
 
   def passcode_must_be_strong
-    problem = SecretStrength.problem(passcode, label: "パスコード", min: PASSCODE_MIN, email: user&.email)
+    problem = SecretStrength.problem(passcode, label: "パスコード", min: PASSCODE_MIN, username: user&.username)
     errors.add(:passcode, problem) if problem
   end
 end

@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "利用者ごとのデータの分離", type: :request do
   it "ほかの利用者のデータは見えず、操作もできない" do
-    other = sign_up("hanako@example.com")
+    other = sign_up("hanako")
     category = other.categories.find_by!(name: "食費")
     transaction = other.transactions.create!(date: Date.current, type: "expense", amount: 500, category:, memo: "秘密")
     account = other.accounts.create!(name: "花子の口座")

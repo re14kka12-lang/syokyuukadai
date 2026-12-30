@@ -10,7 +10,7 @@ RSpec.describe "退会", type: :request do
   end
 
   it "パスワードを確認して、本人の記録だけをすべて消す" do
-    other = sign_up("hanako@example.com")
+    other = sign_up("hanako")
     add_data(other)
     user = sign_up
     add_data(user)

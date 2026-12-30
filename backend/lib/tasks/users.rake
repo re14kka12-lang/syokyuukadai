@@ -1,17 +1,17 @@
 namespace :users do
-  desc "利用をやめてもらう。アカウントと記録をすべて消す (EMAIL=...)"
+  desc "利用をやめてもらう。アカウントと記録をすべて消す (USER_NAME=...)"
   task remove: :environment do
-    user = User.find_by(email: ENV["EMAIL"].to_s)
+    user = User.find_by(username: ENV["USER_NAME"].to_s)
     abort "利用者が見つかりません" unless user
 
-    Invitation.where(email: user.email).delete_all
+    Invitation.where(username: user.username).delete_all
     user.withdraw!
     puts "削除しました"
   end
 
-  desc "ログイン機能を追加する前の記録を、指定した利用者に引き継ぐ (EMAIL=...)"
+  desc "ログイン機能を追加する前の記録を、指定した利用者に引き継ぐ (USER_NAME=...)"
   task claim_legacy: :environment do
-    user = User.find_by(email: ENV["EMAIL"].to_s)
+    user = User.find_by(username: ENV["USER_NAME"].to_s)
     abort "利用者が見つかりません。先に画面でアカウントを作ってください" unless user
     abort "この利用者にはすでに記録があるため、引き継げません" if user.transactions.exists? || user.accounts.exists?
 

@@ -13,12 +13,6 @@ services:
       timeout: 5s
       retries: 30
 
-  # 開発中のメールの受け取り先。送ったメールは http://127.0.0.1:8025 で見る(外には送らない)
-  mail:
-    image: axllent/mailpit
-    ports:
-      - "127.0.0.1:8025:8025"
-
   api:
     build: ./backend
     command: sh -c "rm -f tmp/pids/server.pid && bin/rails db:prepare db:seed && bin/rails server -b 0.0.0.0 -p 3001"

@@ -30,12 +30,12 @@
 | 一覧 | 月ごとの明細を確認する |
 | カテゴリ設定 | カテゴリを追加し、名前と色を変更する |
 | 口座 | 口座ごとの残高と入出金を管理する（パスコードが必要） |
-| 設定 | メールアドレス、パスワード、パスコードの変更、バックアップ、ログアウト、退会 |
+| 設定 | パスワード、パスコードの変更、バックアップ、ログアウト、退会 |
 
 ## ご利用にあたって
 
-- 個人利用や、招待した人の利用を想定しています。管理者が招待したメールアドレスだけがアカウントを作れます。
-- 利用者ごとにアカウントを作り、メールで届く確認コードを入力して使い始めます。ほかの利用者の記録は見えません。
+- 個人利用や、招待した人の利用を想定しています。管理者が招待したユーザーネームだけがアカウントを作れます。
+- ユーザーネームとパスワードでログインします。メールアドレスは使いません。利用者ごとに記録は分かれ、ほかの利用者の記録は見えません。
 - 「設定」から退会すると、アカウントと記録を削除します。バックアップに残る分は14日で消えます。
 - パスワードを忘れた場合は、登録時に表示される復旧コードで再設定します。パスワードと復旧コードの両方を失くすと、記録を開けません。
 - 口座画面はパスコードでも保護します。忘れた場合は「設定」でログインのパスワードを使って再設定します。
@@ -44,7 +44,7 @@
 
 次の機能は含まれません。
 
-- メールでのパスワード再設定（復旧コードを使います）
+- メールアドレスの登録と、メールでのパスワード再設定（復旧コードを使います）
 - 家族との共有、銀行やクレジットカードとの連携、レシートの読み取り
 - 予算の設定、CSV出力、定期支出の自動登録
 
@@ -72,13 +72,11 @@ Docker Desktop、Node.js 26、Gitが必要です。
    npm install
    npm run dev
    ```
-5. 自分のメールアドレスを招待する。
+5. 自分が使うユーザーネームを招待する。3〜30文字で、文字、数字、`_`、`-` が使えます。
    ```sh
-   docker compose exec -e EMAIL=自分のメールアドレス api bin/rails invites:add
+   docker compose exec -e USER_NAME=自分のユーザーネーム api bin/rails invites:add
    ```
-6. ブラウザで http://127.0.0.1:3000 を開き、招待したアドレスでアカウントを作る。
-
-確認コードなどのメールは外には送らず、http://127.0.0.1:8025 で確認します。
+6. ブラウザで http://127.0.0.1:3000 を開き、招待したユーザーネームでアカウントを作る。表示される復旧コードは、必ず控える。
 
 終了するときは、画面を `Ctrl+C` で止めて、`docker compose down` を実行します。記録は残ります。
 
@@ -87,12 +85,12 @@ Docker Desktop、Node.js 26、Gitが必要です。
 ログイン機能を追加する前の版から使っている場合は、画面でアカウントを作ったあと、次を実行します。
 
 ```sh
-docker compose exec -e EMAIL=自分のメールアドレス api bin/rails users:claim_legacy
+docker compose exec -e USER_NAME=自分のユーザーネーム api bin/rails users:claim_legacy
 ```
 
 ## 本番環境で動かす
 
-Dockerが使えるサーバーと、そのサーバーを指すドメイン名が必要です。80番と443番のポートを開けます。メールを送るための SMTP サーバー（メール配信サービス）も必要です。
+Dockerが使えるサーバーと、そのサーバーを指すドメイン名が必要です。80番と443番のポートを開けます。バックアップの失敗をメールで知らせる場合は、SMTP サーバー（メール配信サービス）も必要です。
 
 1. `.env.prod.example` を `.env.prod` という名前でコピーし、値を設定する。
 2. 起動する。HTTPSの証明書は自動で取得します。
@@ -102,15 +100,15 @@ Dockerが使えるサーバーと、そのサーバーを指すドメイン名�
 
 ### 招待と利用者の管理
 
-起動したら、使う人のメールアドレスを招待します。個人利用なら自分のアドレスだけを招待します。招待はアドレスの確認が済むと使えなくなるため、退会した人は招待し直します。招待メールは送らないので、URLは本人に伝えてください。
+起動したら、使う人のユーザーネームを招待します。個人利用なら自分の分だけを招待します。招待は登録すると使えなくなるため、退会した人は招待し直します。ユーザーネームは推測できるので、招待したら早めに登録してください。
 
 ```sh
 # 招待する（取り消しは invites:remove）
-docker compose -f compose.prod.yaml --env-file .env.prod exec -e EMAIL=相手のアドレス api bin/rails invites:add
-# 招待中と登録済みのアドレスを表示する
+docker compose -f compose.prod.yaml --env-file .env.prod exec -e USER_NAME=相手のユーザーネーム api bin/rails invites:add
+# 招待中と登録済みのユーザーネームを表示する
 docker compose -f compose.prod.yaml --env-file .env.prod exec api bin/rails invites:list
 # 利用をやめてもらう（記録もすべて消える）
-docker compose -f compose.prod.yaml --env-file .env.prod exec -e EMAIL=相手のアドレス api bin/rails users:remove
+docker compose -f compose.prod.yaml --env-file .env.prod exec -e USER_NAME=相手のユーザーネーム api bin/rails users:remove
 ```
 
 ### バックアップと復元
@@ -151,7 +149,7 @@ docker compose -f compose.prod.yaml --env-file .env.prod exec backup bash -c 'rc
 
 #### 失敗の通知
 
-`.env.prod` の `ALERT_EMAIL` を設定すると、バックアップの作成や外部へのコピーに失敗したときにメールで知らせます（1日1回まで）。届くかは、次のコマンドで確かめます。
+`.env.prod` の `ALERT_EMAIL` とメールサーバー（`SMTP_ADDRESS` など）を設定すると、バックアップの作成や外部へのコピーに失敗したときにメールで知らせます（1日1回まで）。届くかは、次のコマンドで確かめます。
 
 ```sh
 docker compose -f compose.prod.yaml --env-file .env.prod exec backup bash /ops/backup.sh notify

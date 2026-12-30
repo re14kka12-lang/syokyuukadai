@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { BackupPanel } from "@/components/BackupPanel";
 import { BottomNav } from "@/components/BottomNav";
-import { EmailForms } from "@/components/EmailForms";
 import { RecoveryCode } from "@/components/RecoveryCode";
 import { SecretForm } from "@/components/SecretForm";
 import { WithdrawForm } from "@/components/WithdrawForm";
@@ -32,13 +31,11 @@ export default function SettingsPage() {
       <header className="title">
         <h1>設定</h1>
       </header>
-      {me.data && <p>{me.data.email} でログイン中</p>}
+      {me.data && <p>{me.data.username} でログイン中</p>}
       {message && <p className="error">{message}</p>}
       <button type="button" onClick={logout}>
         ログアウト
       </button>
-
-      {me.data && <EmailForms me={me.data} onChange={me.reload} />}
 
       <SecretForm
         title="パスワードの変更"
