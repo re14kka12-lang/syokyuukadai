@@ -36,7 +36,7 @@
 
 ## ご利用にあたって
 
-- 個人利用や、招待した人の利用を想定しています。
+- 個人利用や、招待した人の利用を想定しています。管理者が招待したメールアドレスだけがアカウントを作れます。
 - 利用者ごとにアカウントを作り、メールで届く確認コードを入力して使い始めます。ほかの利用者の記録は見えません。
 - 「設定」から退会すると、アカウントと記録を削除します。バックアップに残る分は14日で消えます。
 - パスワードを忘れた場合は、登録時に表示される復旧コードで再設定します。パスワードと復旧コードの両方を失くすと、記録を開けません。
@@ -74,7 +74,11 @@ Docker Desktop、Node.js 26、Gitが必要です。
    npm install
    npm run dev
    ```
-5. ブラウザで http://127.0.0.1:3000 を開く。
+5. 自分のメールアドレスを招待する。
+   ```sh
+   docker compose exec -e EMAIL=自分のメールアドレス api bin/rails invites:add
+   ```
+6. ブラウザで http://127.0.0.1:3000 を開き、招待したアドレスでアカウントを作る。
 
 確認コードなどのメールは外には送らず、http://127.0.0.1:8025 で確認します。
 
@@ -97,6 +101,19 @@ Dockerが使えるサーバーと、そのサーバーを指すドメイン名�
    ```sh
    docker compose -f compose.prod.yaml --env-file .env.prod up -d --build
    ```
+
+### 招待と利用者の管理
+
+起動したら、使う人のメールアドレスを招待します。個人利用なら自分のアドレスだけを招待します。招待はアドレスの確認が済むと使えなくなるため、退会した人は招待し直します。招待メールは送らないので、URLは本人に伝えてください。
+
+```sh
+# 招待する（取り消しは invites:remove）
+docker compose -f compose.prod.yaml --env-file .env.prod exec -e EMAIL=相手のアドレス api bin/rails invites:add
+# 招待中と登録済みのアドレスを表示する
+docker compose -f compose.prod.yaml --env-file .env.prod exec api bin/rails invites:list
+# 利用をやめてもらう（記録もすべて消える）
+docker compose -f compose.prod.yaml --env-file .env.prod exec -e EMAIL=相手のアドレス api bin/rails users:remove
+```
 
 ### バックアップと復元
 
