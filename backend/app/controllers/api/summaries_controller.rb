@@ -6,7 +6,7 @@ class Api::SummariesController < ApplicationController
   def show
     range = date_range or return
 
-    transactions = Transaction.in_range(range)
+    transactions = current_user.transactions.in_range(range)
     totals = transactions.group(:type).sum(:amount)
     income = totals.fetch("income", 0).to_i
     expense = totals.fetch("expense", 0).to_i
@@ -22,7 +22,7 @@ class Api::SummariesController < ApplicationController
 
   def by_category(transactions)
     sums = transactions.where(type: "expense").group(:category_id).sum(:amount)
-    categories = Category.where(id: sums.keys).index_by(&:id)
+    categories = current_user.categories.where(id: sums.keys).index_by(&:id)
 
     sums.sort_by { |id, amount| [ -amount, id ] }.map do |id, amount|
       { categoryId: id, name: categories[id].name, color: categories[id].color, amount: amount.to_i }

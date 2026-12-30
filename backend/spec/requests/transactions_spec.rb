@@ -1,8 +1,9 @@
 require "rails_helper"
 
 RSpec.describe "収支のAPI", type: :request do
-  let!(:food) { Category.create!(name: "食費", type: "expense") }
-  let!(:salary) { Category.create!(name: "給与", type: "income") }
+  let!(:user) { sign_up }
+  let(:food) { user.categories.find_by!(name: "食費") }
+  let(:salary) { user.categories.find_by!(name: "給与") }
   let(:valid) { { date: "2026-12-25", type: "expense", amount: 800, categoryId: food.id, memo: "昼ごはん" } }
 
   def create_transaction(attributes = {})
@@ -103,7 +104,7 @@ RSpec.describe "収支のAPI", type: :request do
   end
 
   it "月の合計とカテゴリ別の支出を返す" do
-    daily = Category.create!(name: "日用品", type: "expense")
+    daily = user.categories.find_by!(name: "日用品")
     create_transaction(amount: 800)
     create_transaction(amount: 2000, categoryId: daily.id)
     create_transaction(type: "income", amount: 1000, categoryId: salary.id)

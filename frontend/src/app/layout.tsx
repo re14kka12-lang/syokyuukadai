@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AuthGate } from "@/components/AuthGate";
 import { MonthProvider } from "@/components/MonthProvider";
 import "./globals.css";
 
@@ -11,9 +12,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ja">
       <body>
-        <MonthProvider>
-          <main>{children}</main>
-        </MonthProvider>
+        <main>
+          <AuthGate>
+            <MonthProvider>{children}</MonthProvider>
+          </AuthGate>
+        </main>
       </body>
     </html>
   );

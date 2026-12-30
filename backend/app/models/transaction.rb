@@ -3,6 +3,7 @@ class Transaction < ApplicationRecord
 
   self.inheritance_column = nil
 
+  belongs_to :user
   belongs_to :category, optional: true
 
   attribute :memo, :string, default: ""
@@ -42,7 +43,7 @@ class Transaction < ApplicationRecord
   end
 
   def category_must_match_type
-    return if category && category.type == type
+    return if category && category.user_id == user_id && category.type == type
 
     errors.add(:category_id, "カテゴリを選んでください")
   end

@@ -1,0 +1,112 @@
+require "rails_helper"
+
+RSpec.describe "ログインのAPI", type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
+  def login(password = SignUp::PASSWORD, email = "taro@example.com")
+    post "/api/login", params: { email:, password: }, as: :json
+  end
+
+  it "ログインしていないと、どのデータも読み書きできない" do
+    %w[/api/me /api/transactions /api/categories /api/balance /api/accounts /api/lock /api/summary].each do |path|
+      get path
+      expect(response).to have_http_status(:unauthorized), path
+    end
+
+    put "/api/balance", params: { balance: "1" }, as: :json
+    expect(response).to have_http_status(:unauthorized)
+  end
+
+  it "登録すると初期カテゴリを用意し、Cookie はスクリプトから読めない" do
+    user = sign_up
+
+    expect(user.categories.count).to eq(11)
+    expect(user.password_digest).not_to include(SignUp::PASSWORD)
+    expect(response.parsed_body["recoveryCode"]).to match(/\A(\h{4}-){5}\h{4}\z/)
+    expect(response.headers["Set-Cookie"].to_s).to match(/httponly/i).and match(/samesite=strict/i)
+  end
+
+  it "招待していないアドレスでは登録できない" do
+    post "/api/signup", params: { email: "taro@example.com", password: SignUp::PASSWORD }, as: :json
+
+    expect(response).to have_http_status(:bad_request)
+    expect(response.parsed_body["errors"]["email"]).to include("招待されていません")
+    expect(User.count).to eq(0)
+  end
+
+  it "弱いパスワードと、登録済みのメールアドレスは断る" do
+    Invitation.create!(email: "taro@example.com")
+
+    [ "short1a", "abcdefghijk", "1234567890", "password123", "taro-taro-2026" ].each do |password|
+      post "/api/signup", params: { email: "taro@example.com", password: }, as: :json
+      expect(response).to have_http_status(:bad_request), password
+    end
+    expect(User.count).to eq(0)
+
+    sign_up
+    post "/api/signup", params: { email: " TARO@example.com ", password: SignUp::PASSWORD }, as: :json
+    expect(response).to have_http_status(:bad_request)
+  end
+
+  it "ログアウトすると使えなくなる" do
+    sign_up
+    post "/api/logout", as: :json
+
+    get "/api/me"
+    expect(response).to have_http_status(:unauthorized)
+
+    login
+    get "/api/me"
+    expect(response.parsed_body).to eq("email" => "taro@example.com", "verified" => true, "pendingEmail" => nil)
+  end
+
+  it "ログインは期限が切れると使えなくなる" do
+    sign_up
+
+    travel 15.days do
+      get "/api/me"
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  it "5回間違えると5分間はログインできない" do
+    sign_up
+
+    5.times { login("wrong-password-1") }
+    expect(response).to have_http_status(:too_many_requests)
+    login
+    expect(response).to have_http_status(:too_many_requests)
+
+    travel 6.minutes do
+      login
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
+  it "パスワードの変更には今のパスワードが必要" do
+    sign_up
+
+    put "/api/me/password", params: { currentPassword: "wrong", password: "Momiji-2027-pass" }, as: :json
+    expect(response).to have_http_status(:bad_request)
+
+    put "/api/me/password",
+      params: { currentPassword: SignUp::PASSWORD, password: "Momiji-2027-pass" }, as: :json
+    expect(response).to have_http_status(:no_content)
+
+    login("Momiji-2027-pass")
+    expect(response).to have_http_status(:ok)
+  end
+
+  it "復旧コードでパスワードを再設定でき、同じコードは2回使えない" do
+    sign_up
+    code = response.parsed_body["recoveryCode"]
+    reset = { email: "taro@example.com", recoveryCode: code, password: "Momiji-2027-pass" }
+
+    post "/api/password_reset", params: reset, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body["recoveryCode"]).not_to eq(code)
+
+    post "/api/password_reset", params: reset, as: :json
+    expect(response).to have_http_status(:unauthorized)
+  end
+end

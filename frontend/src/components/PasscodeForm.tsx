@@ -38,7 +38,7 @@ export function PasscodeForm({
       <p>
         {configured
           ? "パスコードを入力してください。"
-          : "口座画面を守るパスコードを決めてください（6〜64文字）。忘れないようにしてください。"}
+          : "口座画面を守るパスコードを決めてください（8〜64文字。英字と数字の両方）。"}
       </p>
       <label>
         パスコード
@@ -60,6 +60,7 @@ export function PasscodeForm({
           />
         </label>
       )}
+      {configured && <p>忘れた場合は「設定」の画面で再設定できます。</p>}
       {message && <p className="error">{message}</p>}
       <button type="submit" className="primary">
         {configured ? "開く" : "設定して開く"}

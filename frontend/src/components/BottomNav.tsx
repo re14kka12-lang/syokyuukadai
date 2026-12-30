@@ -9,6 +9,7 @@ const MENU = [
   { href: "/transactions", label: "一覧" },
   { href: "/categories", label: "カテゴリ" },
   { href: "/accounts", label: "口座" },
+  { href: "/settings", label: "設定" },
 ];
 
 /** addHref を指定すると「＋」ボタンを表示する */

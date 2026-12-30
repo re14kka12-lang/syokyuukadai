@@ -7,7 +7,7 @@ require "active_model/railtie"
 require "active_record/railtie"
 # require "active_storage/engine"
 require "action_controller/railtie"
-# require "action_mailer/railtie"
+require "action_mailer/railtie"
 # require "action_mailbox/engine"
 # require "action_text/engine"
 require "action_view/railtie"
@@ -41,5 +41,23 @@ module Kakeibo
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+    # ログインの状態は Cookie で持つ
+    config.middleware.use ActionDispatch::Cookies
+
+    # 確認コードなどのメール。開発では mail コンテナ(Mailpit)に届く
+    config.action_mailer.delivery_method = :smtp
+    config.action_mailer.raise_delivery_errors = true
+    # 本文に確認コードが入るため、ログに残さない
+    config.action_mailer.logger = nil
+    config.action_mailer.smtp_settings = {
+      address: ENV.fetch("SMTP_ADDRESS", "mail"),
+      port: ENV.fetch("SMTP_PORT", "1025").to_i,
+      user_name: ENV["SMTP_USER"].presence,
+      password: ENV["SMTP_PASSWORD"].presence,
+      authentication: (ENV["SMTP_USER"].present? ? :plain : nil),
+      enable_starttls_auto: true,
+      open_timeout: 5,
+      read_timeout: 10
+    }.compact
   end
 end
