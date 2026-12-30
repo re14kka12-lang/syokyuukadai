@@ -1,5 +1,5 @@
 # バックアップ用のイメージ。MySQL の道具に、外部の保存先へコピーする rclone を足す
 FROM rclone/rclone:1 AS rclone
 
-FROM mysql:9.7
+FROM mysql:26.10
 COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
