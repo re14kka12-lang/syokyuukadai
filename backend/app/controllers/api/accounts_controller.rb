@@ -4,7 +4,8 @@ class Api::AccountsController < ApplicationController
   before_action :set_account, only: %i[update destroy]
 
   def index
-    render json: current_user.accounts.includes(:entries).order(:id)
+    accounts = current_user.accounts.includes(:entries).order(:id)
+    render json: accounts.map { AccountSerializer.new(_1) }
   end
 
   def create
@@ -31,7 +32,7 @@ class Api::AccountsController < ApplicationController
     account.assign_attributes(name: input[:name].to_s, opening_balance: input[:openingBalance])
 
     if account.save
-      render json: account, status:
+      render json: AccountSerializer.new(account), status:
     else
       render_errors(account)
     end

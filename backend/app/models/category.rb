@@ -37,10 +37,6 @@ class Category < ApplicationRecord
     uniqueness: { scope: %i[user_id type], message: "同じ名前のカテゴリがあります" }
   validates :color, inclusion: { in: COLORS, message: "色を選んでください" }
 
-  def as_json(*)
-    { id:, name:, type:, color: }
-  end
-
   private
 
   def assign_color

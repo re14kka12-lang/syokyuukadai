@@ -46,10 +46,13 @@ export const loadErrorMessage = (error: unknown) =>
     ? "データが見つかりません"
     : "読み込めませんでした";
 
-type Result<T> = { key: string; data?: T; error?: string };
+type Result<T> = { key: string; scope?: string; data?: T; error?: string };
 
-/** path が null の間は読み込まない */
-export function useApi<T>(path: string | null) {
+/**
+ * path が null の間は読み込まない。
+ * scope を指定すると、同じ scope の間は、次の結果が届くまで前の結果を返す(続きの読み込み用)
+ */
+export function useApi<T>(path: string | null, scope?: string) {
   const [version, setVersion] = useState(0);
   const [result, setResult] = useState<Result<T>>({ key: "" });
 
@@ -58,15 +61,16 @@ export function useApi<T>(path: string | null) {
     // 条件が変わった後に届いた古い応答は捨てる
     let active = true;
     request<T>(path).then(
-      (data) => active && setResult({ key: path, data }),
-      (error) => active && setResult({ key: path, error: loadErrorMessage(error) }),
+      (data) => active && setResult({ key: path, scope, data }),
+      (error) => active && setResult({ key: path, scope, error: loadErrorMessage(error) }),
     );
     return () => {
       active = false;
     };
-  }, [path, version]);
+  }, [path, scope, version]);
 
-  const current = result.key === path ? result : undefined;
+  const current =
+    result.key === path || (scope !== undefined && result.scope === scope) ? result : undefined;
   const reload = useCallback(() => setVersion((value) => value + 1), []);
 
   return { data: current?.data, error: current?.error, reload };

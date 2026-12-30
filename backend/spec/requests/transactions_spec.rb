@@ -127,4 +127,14 @@ RSpec.describe "収支のAPI", type: :request do
       expect(response).to have_http_status(:created), date
     end
   end
+
+  it "limit を指定すると、新しい順に先頭だけを返す" do
+    %w[2026-12-01 2026-12-03 2026-12-02].each { |date| create_transaction(date:) }
+
+    get "/api/transactions", params: { month: "2026-12", limit: 2 }
+    expect(response.parsed_body.pluck("date")).to eq(%w[2026-12-03 2026-12-02])
+
+    get "/api/transactions", params: { month: "2026-12", limit: "0" }
+    expect(response).to have_http_status(:bad_request)
+  end
 end

@@ -18,15 +18,16 @@ class Api::AuthController < ApplicationController
   end
 
   def login
+    return locked if throttle.locked?
+
     user = find_user
-    if user&.verify_password(params[:password])
-      start_session(user)
-      render json: { username: user.username }
-    else
-      # 登録の有無が応答時間の差で分からないように、いなくても同じ計算をする
-      BCrypt::Password.create(params[:password].to_s) unless user
-      reject(user, "ユーザーネームかパスワードが違います")
-    end
+    # 登録の有無が応答時間の差で分からないように、いなくても同じ計算をする
+    BCrypt::Password.create(params[:password].to_s) unless user
+    return reject("ユーザーネームかパスワードが違います") unless user&.authenticate_password(params[:password].to_s)
+
+    throttle.succeeded
+    start_session(user)
+    render json: { username: user.username }
   end
 
   def logout
@@ -36,10 +37,13 @@ class Api::AuthController < ApplicationController
 
   # パスワードを忘れたときは、登録時の復旧コードで設定し直す
   def reset_password
+    return locked if throttle.locked?
+
     user = find_user
-    unless user&.verify_recovery_code(params[:recoveryCode])
-      return reject(user, "ユーザーネームか復旧コードが違います")
-    end
+    BCrypt::Password.create(params[:recoveryCode].to_s) unless user
+    return reject("ユーザーネームか復旧コードが違います") unless user&.recovery_code_matches?(params[:recoveryCode])
+
+    throttle.succeeded
 
     user.password = params[:password].presence
     code = user.issue_recovery_code
@@ -56,9 +60,18 @@ class Api::AuthController < ApplicationController
     User.find_by(username: params[:username].to_s)
   end
 
-  def reject(user, message)
-    return too_many_requests if user&.locked_out?
+  def throttle
+    @throttle ||= LoginThrottle.new(params[:username], request.remote_ip)
+  end
+
+  def reject(message)
+    throttle.failed
+    return locked if throttle.locked?
 
     render json: { message: }, status: :unauthorized
+  end
+
+  def locked
+    render json: { message: "失敗が続いたため、5分後にやり直してください" }, status: :too_many_requests
   end
 end

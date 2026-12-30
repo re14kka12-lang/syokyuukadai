@@ -5,6 +5,7 @@ class ApplicationController < ActionController::API
   SESSION_COOKIE = :kakeibo_session
 
   before_action { response.headers["Cache-Control"] = "no-store" }
+  before_action :require_same_origin, unless: -> { request.get? || request.head? }
   before_action :require_json, if: -> { request.post? || request.put? || request.patch? }
   before_action :require_login
 
@@ -47,6 +48,15 @@ class ApplicationController < ActionController::API
   def end_session
     current_session&.destroy
     cookies.delete(SESSION_COOKIE, path: "/")
+  end
+
+  # ほかのサイトからの書き込みは、ブラウザが付ける Sec-Fetch-Site で断る(Cookie の SameSite に加えた対策)
+  # ブラウザ以外はこのヘッダーを付けないため、ない場合は通す
+  def require_same_origin
+    site = request.headers["Sec-Fetch-Site"]
+    return if site.nil? || site == "same-origin" || site == "none"
+
+    render json: { message: "このサイトの画面から操作してください" }, status: :forbidden
   end
 
   # ほかのサイトのフォームから書き込まれないように、JSON だけを受け付ける

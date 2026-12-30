@@ -14,11 +14,20 @@ class Api::TransactionsController < ApplicationController
       transactions = transactions.where(Transaction.arel_table[:memo].matches(pattern, nil, true))
     end
 
-    render json: transactions
+    # limit を指定すると、新しい順に先頭だけを返す(指定がなければ、すべて)
+    if params[:limit].present?
+      unless params[:limit].to_s.match?(/\A[1-9]\d{0,4}\z/)
+        return render json: { message: "limit は1〜99999で指定してください" }, status: :bad_request
+      end
+
+      transactions = transactions.limit(params[:limit].to_i)
+    end
+
+    render json: transactions.map { TransactionSerializer.new(_1) }
   end
 
   def show
-    render json: @transaction
+    render json: TransactionSerializer.new(@transaction)
   end
 
   def create
@@ -48,7 +57,7 @@ class Api::TransactionsController < ApplicationController
     )
 
     if transaction.save
-      render json: transaction, status:
+      render json: TransactionSerializer.new(transaction), status:
     else
       render_errors(transaction)
     end
