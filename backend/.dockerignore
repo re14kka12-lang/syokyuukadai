@@ -1,2 +1,12 @@
+# 本番のイメージに入れないもの
+.bundle
+vendor/bundle
 log
 tmp
+spec
+.rspec
+.rubocop.yml
+config/*.key
+Dockerfile*
+.dockerignore
+.gitignore

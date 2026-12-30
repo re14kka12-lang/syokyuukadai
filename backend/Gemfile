@@ -27,6 +27,10 @@ group :development, :test do
   gem "rubocop-rails-omakase", require: false
 
   gem "rspec-rails", "~> 8.1"
+
+  # 脆弱性の検査(コードと、使っている gem)
+  gem "brakeman", "~> 8.1", require: false
+  gem "bundler-audit", "~> 0.9", require: false
 end
 
 gem "bcrypt", "~> 3.1"

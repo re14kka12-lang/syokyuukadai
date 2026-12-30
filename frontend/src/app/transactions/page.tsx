@@ -8,13 +8,15 @@ import { MonthSwitcher, useMonth } from "@/components/MonthProvider";
 import { useApi } from "@/lib/api";
 import { dayLabel, groupByDate, monthLabel, signedYen } from "@/lib/format";
 import type { Category, Transaction } from "@/lib/types";
+import { useDebounced } from "@/lib/useDebounced";
 
 export default function TransactionsPage() {
   const { month, period } = useMonth();
   const [categoryId, setCategoryId] = useState("");
   const [keyword, setKeyword] = useState("");
   const categories = useApi<Category[]>("/api/categories");
-  const query = new URLSearchParams({ month, period, categoryId, q: keyword });
+  const q = useDebounced(keyword);
+  const query = new URLSearchParams({ month, period, categoryId, q });
   const { data, error } = useApi<Transaction[]>(month ? `/api/transactions?${query}` : null);
 
   return (
