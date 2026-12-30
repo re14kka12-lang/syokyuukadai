@@ -135,4 +135,12 @@ RSpec.describe "ログインのAPI", type: :request do
     expect(response).to have_http_status(:bad_request)
     expect(user.reload.verify_recovery_code(code)).to be(true)
   end
+
+  it "短い時間にログインを繰り返すと 429 にする" do
+    10.times { login("wrong-pass-0", "nobody") }
+    expect(response).to have_http_status(:unauthorized)
+
+    login("wrong-pass-0", "nobody")
+    expect(response).to have_http_status(:too_many_requests)
+  end
 end
