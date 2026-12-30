@@ -16,6 +16,11 @@ class ApplicationController < ActionController::API
     render json: { message: "送られた内容を読み取れません" }, status: :bad_request
   end
 
+  # 存在確認の直後に、同じ名前などが別の操作で登録された場合
+  rescue_from ActiveRecord::RecordNotUnique do
+    render json: { message: "ほかの操作と重なりました。読み込み直してください" }, status: :conflict
+  end
+
   private
 
   def current_session

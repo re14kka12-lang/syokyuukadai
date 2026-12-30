@@ -66,4 +66,12 @@ RSpec.describe "カテゴリのAPI", type: :request do
 
     expect(response.parsed_body["color"]).to eq("#495057")
   end
+
+  it "同時の登録で一意制約に当たったら 409 にする" do
+    allow_any_instance_of(Category).to receive(:save).and_raise(ActiveRecord::RecordNotUnique)
+
+    create_category("医療費")
+
+    expect(response).to have_http_status(:conflict)
+  end
 end
