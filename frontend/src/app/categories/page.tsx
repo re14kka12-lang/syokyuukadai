@@ -7,6 +7,7 @@ import { TypeToggle } from "@/components/TypeToggle";
 import { ApiError, request, useApi } from "@/lib/api";
 import { CATEGORY_COLORS } from "@/lib/colors";
 import type { Category, EntryType } from "@/lib/types";
+import { useSubmit } from "@/lib/useSubmit";
 
 export default function CategoriesPage() {
   const { data, error, reload } = useApi<Category[]>("/api/categories");
@@ -14,18 +15,21 @@ export default function CategoriesPage() {
   const [newName, setNewName] = useState("");
   const [editing, setEditing] = useState<Omit<Category, "type"> | null>(null);
   const [message, setMessage] = useState("");
+  const { sending, run } = useSubmit();
 
   async function save(event: React.FormEvent, action: () => Promise<unknown>, done: () => void) {
     event.preventDefault();
     setMessage("");
-    try {
-      await action();
-      done();
-      reload();
-    } catch (failure) {
-      const reason = failure instanceof ApiError ? failure.errors.name : undefined;
-      setMessage(reason ?? "保存できませんでした");
-    }
+    await run(async () => {
+      try {
+        await action();
+        done();
+        reload();
+      } catch (failure) {
+        const reason = failure instanceof ApiError ? failure.errors.name : undefined;
+        setMessage(reason ?? "保存できませんでした");
+      }
+    });
   }
 
   return (
@@ -72,7 +76,9 @@ export default function CategoriesPage() {
                     aria-label="カテゴリ名"
                     autoFocus
                   />
-                  <button type="submit">保存</button>
+                  <button type="submit" disabled={sending}>
+                    保存
+                  </button>
                   <button type="button" onClick={() => setEditing(null)}>
                     中止
                   </button>
@@ -125,7 +131,9 @@ export default function CategoriesPage() {
           placeholder="新しいカテゴリ名"
           aria-label="新しいカテゴリ名"
         />
-        <button type="submit">追加</button>
+        <button type="submit" disabled={sending}>
+          追加
+        </button>
       </form>
       <BottomNav />
     </>

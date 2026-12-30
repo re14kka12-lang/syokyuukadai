@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
+import { useSubmit } from "@/lib/useSubmit";
 
 type Field = { name: string; label: string; confirm?: boolean };
 
@@ -18,6 +19,7 @@ export function SecretForm({
   const [values, setValues] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [done, setDone] = useState(false);
+  const { sending, run } = useSubmit();
   const inputs = fields.flatMap((field) =>
     field.confirm
       ? [field, { name: `${field.name}Confirm`, label: `${field.label}（確認）` }]
@@ -33,15 +35,17 @@ export function SecretForm({
       return;
     }
     const body = Object.fromEntries(fields.map((f) => [f.name, values[f.name] ?? ""]));
-    try {
-      if ((await send(body)) === false) return;
-      setValues({});
-      setDone(true);
-    } catch (error) {
-      const failure = error instanceof ApiError ? error : undefined;
-      const first = failure && Object.values(failure.errors)[0];
-      setMessage(first ?? (failure?.reason || "処理できませんでした"));
-    }
+    await run(async () => {
+      try {
+        if ((await send(body)) === false) return;
+        setValues({});
+        setDone(true);
+      } catch (error) {
+        const failure = error instanceof ApiError ? error : undefined;
+        const first = failure && Object.values(failure.errors)[0];
+        setMessage(first ?? (failure?.reason || "処理できませんでした"));
+      }
+    });
   }
 
   return (
@@ -61,7 +65,7 @@ export function SecretForm({
         ))}
         {message && <p className="error">{message}</p>}
         {done && <p>完了しました</p>}
-        <button type="submit" className="primary">
+        <button type="submit" className="primary" disabled={sending}>
           実行
         </button>
       </form>

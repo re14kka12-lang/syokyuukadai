@@ -5,6 +5,7 @@ import { AccountCard, type Send } from "./AccountCard";
 import type { Account } from "@/lib/account";
 import { ApiError, request } from "@/lib/api";
 import type { FieldErrors } from "@/lib/types";
+import { useSubmit } from "@/lib/useSubmit";
 
 // 操作がないまま、この時間が過ぎたらロックする
 const IDLE_LIMIT = 3 * 60 * 1000;
@@ -18,6 +19,8 @@ export function AccountBook({ token, onLock }: { token: string; onLock: () => vo
   const [opening, setOpening] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState("");
+
+  const { sending, run } = useSubmit();
 
   const fail = useCallback(
     (error: unknown, fallback: string) => {
@@ -74,10 +77,12 @@ export function AccountBook({ token, onLock }: { token: string; onLock: () => vo
     event.preventDefault();
     setErrors({});
     const body = { name, openingBalance: opening || "0" };
-    if (await send("/api/accounts", "POST", body, setErrors)) {
-      setName("");
-      setOpening("");
-    }
+    await run(async () => {
+      if (await send("/api/accounts", "POST", body, setErrors)) {
+        setName("");
+        setOpening("");
+      }
+    });
   }
 
   return (
@@ -108,7 +113,7 @@ export function AccountBook({ token, onLock }: { token: string; onLock: () => vo
           <input inputMode="numeric" value={opening} onChange={(e) => setOpening(e.target.value)} />
         </label>
         {errors.openingBalance && <p className="error">{errors.openingBalance}</p>}
-        <button type="submit" className="primary">
+        <button type="submit" className="primary" disabled={sending}>
           追加
         </button>
       </form>
