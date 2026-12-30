@@ -9,11 +9,16 @@ import { useApi } from "@/lib/api";
 import { calendarCells, dailyEntries, WEEKDAYS } from "@/lib/calendar";
 import { tint } from "@/lib/colors";
 import { dayLabel, signedYen } from "@/lib/format";
+import { holidaysOf } from "@/lib/holidays";
 import type { Transaction } from "@/lib/types";
 import { useToday } from "@/lib/useClientDate";
 
 // 1日のマスに表示するカテゴリの数
 const MAX_ENTRIES = 4;
+
+/** 日曜日は赤(rest)、土曜日は青(saturday) */
+const weekendClass = (weekday: number) =>
+  weekday === 0 ? "rest" : weekday === 6 ? "saturday" : "";
 
 export default function CalendarPage() {
   const { month } = useMonth();
@@ -24,6 +29,7 @@ export default function CalendarPage() {
   // 別の月に切り替えたら、今日(なければ1日)を選ぶ
   const selected = [picked, today].find((date) => date.startsWith(month)) ?? `${month}-01`;
   const entries = dailyEntries(data ?? []);
+  const holidays = holidaysOf(Number(month.slice(0, 4)));
   const items = data?.filter((item) => item.date === selected);
 
   return (
@@ -33,19 +39,23 @@ export default function CalendarPage() {
       {month && (
         <>
           <div className="calendar">
-            {WEEKDAYS.map((weekday) => (
-              <span key={weekday} className="weekday">
+            {WEEKDAYS.map((weekday, index) => (
+              <span key={weekday} className={`weekday ${weekendClass(index)}`}>
                 {weekday}
               </span>
             ))}
             {calendarCells(month).map((date, index) => {
               if (!date) return <span key={index} />;
               const list = entries.get(date) ?? [];
+              const holiday = holidays.get(date);
+              // マスは日曜日から始まるので、並びの位置が曜日になる
+              const color = holiday ? "rest" : weekendClass(index % 7);
               return (
                 <button
                   key={date}
                   type="button"
-                  className={date === today ? "day today" : "day"}
+                  className={["day", color, date === today && "today"].filter(Boolean).join(" ")}
+                  title={holiday}
                   aria-pressed={date === selected}
                   onClick={() => setPicked(date)}
                 >
@@ -65,7 +75,10 @@ export default function CalendarPage() {
             })}
           </div>
 
-          <h2>{dayLabel(selected)}の内訳</h2>
+          <h2>
+            {dayLabel(selected)}の内訳
+            {holidays.has(selected) && `（${holidays.get(selected)}）`}
+          </h2>
           {items?.length === 0 && <p>記録はありません</p>}
           <ul className="rows">
             {items?.map((item) => (
