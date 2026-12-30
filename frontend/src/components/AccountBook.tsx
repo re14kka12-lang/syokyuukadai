@@ -6,6 +6,7 @@ import type { Account } from "@/lib/account";
 import { ApiError, request } from "@/lib/api";
 import type { FieldErrors } from "@/lib/types";
 import { useSubmit } from "@/lib/useSubmit";
+import { validateAccount } from "@/lib/validate";
 
 // 操作がないまま、この時間が過ぎたらロックする
 const IDLE_LIMIT = 3 * 60 * 1000;
@@ -77,8 +78,10 @@ export function AccountBook({ token, onLock }: { token: string; onLock: () => vo
 
   async function addAccount(event: React.FormEvent) {
     event.preventDefault();
-    setErrors({});
     const body = { name, openingBalance: opening || "0" };
+    const found = validateAccount(body);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
     await run(async () => {
       if (await send("/api/accounts", "POST", body, setErrors)) {
         setName("");

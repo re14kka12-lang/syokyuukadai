@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ApiError, request, useApi } from "@/lib/api";
 import { formatYen } from "@/lib/format";
 import { useSubmit } from "@/lib/useSubmit";
+import { validateBalance } from "@/lib/validate";
 
 type Balance = { configured: boolean; balance: number | null };
 
@@ -33,7 +34,9 @@ export function CurrentBalance() {
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    setMessage("");
+    const problem = validateBalance(input);
+    setMessage(problem ?? "");
+    if (problem) return;
     await run(async () => {
       try {
         await request("/api/balance", "PUT", { balance: input });

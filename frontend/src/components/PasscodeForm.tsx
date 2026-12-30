@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ApiError, request } from "@/lib/api";
 import { useSubmit } from "@/lib/useSubmit";
+import { validatePasscode, validateRequired } from "@/lib/validate";
 
 /** 初回はパスコードを決め、2回目からは入力して開く */
 export function PasscodeForm({
@@ -19,6 +20,13 @@ export function PasscodeForm({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    const problem = configured
+      ? validateRequired(passcode, "パスコード")
+      : validatePasscode(passcode);
+    if (problem) {
+      setMessage(problem);
+      return;
+    }
     if (!configured && passcode !== confirm) {
       setMessage("確認用のパスコードが一致しません");
       return;
@@ -38,7 +46,7 @@ export function PasscodeForm({
   }
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} noValidate>
       <p>
         {configured
           ? "パスコードを入力してください。"

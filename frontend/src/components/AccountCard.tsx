@@ -7,7 +7,7 @@ import { formatYen, signedYen } from "@/lib/format";
 import type { FieldErrors } from "@/lib/types";
 import { useToday } from "@/lib/useClientDate";
 import { useSubmit } from "@/lib/useSubmit";
-import { DATE_MAX, DATE_MIN } from "@/lib/validate";
+import { DATE_MAX, DATE_MIN, validateAccount, validateAccountEntry } from "@/lib/validate";
 
 /** 書き込みを実行する。成功したら true、入力の不備は onError に渡す */
 export type Send = (
@@ -41,7 +41,9 @@ function EntryForm({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    setErrors({});
+    const found = validateAccountEntry({ date, amount, memo });
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
     const body = { date, direction, amount, memo };
     const path = entry ? `${base}/${entry.id}` : base;
     await run(async () => {
@@ -127,8 +129,10 @@ function AccountForm({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    setErrors({});
     const body = { name, openingBalance: opening };
+    const found = validateAccount(body);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
     await run(async () => {
       if (await send(`/api/accounts/${account.id}`, "PUT", body, setErrors)) onDone();
     });

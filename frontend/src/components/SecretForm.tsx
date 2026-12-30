@@ -3,8 +3,15 @@
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
 import { useSubmit } from "@/lib/useSubmit";
+import { validateRequired } from "@/lib/validate";
 
-type Field = { name: string; label: string; confirm?: boolean };
+type Field = {
+  name: string;
+  label: string;
+  confirm?: boolean;
+  /** 指定がなければ、入力の有無だけを確認する */
+  check?: (value: string) => string | undefined;
+};
 
 /** パスワードなどを入力して送る、折りたたみ式のフォーム。send が false を返すと中止とみなす */
 export function SecretForm({
@@ -30,6 +37,14 @@ export function SecretForm({
     event.preventDefault();
     setDone(false);
     setMessage("");
+    for (const field of fields) {
+      const value = values[field.name] ?? "";
+      const problem = field.check ? field.check(value) : validateRequired(value, field.label);
+      if (problem) {
+        setMessage(problem);
+        return;
+      }
+    }
     if (fields.some((f) => f.confirm && values[f.name] !== values[`${f.name}Confirm`])) {
       setMessage("確認用の入力が一致しません");
       return;

@@ -8,6 +8,7 @@ import { ApiError, request, useApi } from "@/lib/api";
 import { CATEGORY_COLORS } from "@/lib/colors";
 import type { Category, EntryType } from "@/lib/types";
 import { useSubmit } from "@/lib/useSubmit";
+import { validateCategoryName } from "@/lib/validate";
 
 export default function CategoriesPage() {
   const { data, error, reload } = useApi<Category[]>("/api/categories");
@@ -17,9 +18,16 @@ export default function CategoriesPage() {
   const [message, setMessage] = useState("");
   const { sending, run } = useSubmit();
 
-  async function save(event: React.FormEvent, action: () => Promise<unknown>, done: () => void) {
+  async function save(
+    event: React.FormEvent,
+    name: string,
+    action: () => Promise<unknown>,
+    done: () => void,
+  ) {
     event.preventDefault();
-    setMessage("");
+    const problem = validateCategoryName(name);
+    setMessage(problem ?? "");
+    if (problem) return;
     await run(async () => {
       try {
         await action();
@@ -60,6 +68,7 @@ export default function CategoriesPage() {
                   onSubmit={(event) =>
                     save(
                       event,
+                      editing.name,
                       () =>
                         request(`/api/categories/${category.id}`, "PUT", {
                           name: editing.name,
@@ -119,6 +128,7 @@ export default function CategoriesPage() {
         onSubmit={(event) =>
           save(
             event,
+            newName,
             () => request("/api/categories", "POST", { name: newName, type }),
             () => setNewName(""),
           )
