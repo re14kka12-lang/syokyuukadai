@@ -47,7 +47,7 @@ RSpec.describe "ログインのAPI", type: :request do
 
     login
     get "/api/me"
-    expect(response.parsed_body).to eq("email" => "taro@example.com")
+    expect(response.parsed_body).to eq("email" => "taro@example.com", "verified" => true, "pendingEmail" => nil)
   end
 
   it "ログインは期限が切れると使えなくなる" do

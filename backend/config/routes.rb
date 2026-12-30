@@ -9,6 +9,10 @@ Rails.application.routes.draw do
 
     resource :me, only: :show, controller: "me"
     put "me/password" => "me#password"
+    post "me/email" => "me#email"
+    post "me/withdraw" => "me#withdraw"
+    post "email/verify" => "emails#verify"
+    post "email/resend" => "emails#resend"
     post "me/recovery_code" => "me#recovery_code"
 
     post "backup/export" => "backups#export"

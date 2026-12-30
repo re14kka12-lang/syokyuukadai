@@ -1,8 +1,12 @@
 class Api::AuthController < ApplicationController
+  include MailDelivery
+
   skip_before_action :require_login, except: :logout
+  skip_before_action :require_verified_email
   rate_limit to: 10, within: 3.minutes, except: :logout, with: -> { too_many_requests }
 
   def signup
+    User.discard_unverified(params[:email].to_s)
     user = User.new(email: params[:email].to_s, password: params[:password].to_s)
     code = user.issue_recovery_code
     saved = User.transaction do
@@ -14,6 +18,8 @@ class Api::AuthController < ApplicationController
     return render_errors(user) unless saved
 
     start_session(user)
+    # 送れなくても登録は残し、確認の画面から送り直せるようにする
+    deliver_safely { user.send_code! }
     render json: { email: user.email, recoveryCode: code }, status: :created
   end
 

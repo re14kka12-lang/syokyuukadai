@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
 
-type Field = { name: string; label: string; confirm?: boolean };
+type Field = { name: string; label: string; confirm?: boolean; type?: "email" | "text" };
 
-/** パスワードやパスコードを入力して送る、折りたたみ式のフォーム */
+/** パスワードなどを入力して送る、折りたたみ式のフォーム。send が false を返すと中止とみなす */
 export function SecretForm({
   title,
   fields,
@@ -34,7 +34,7 @@ export function SecretForm({
     }
     const body = Object.fromEntries(fields.map((f) => [f.name, values[f.name] ?? ""]));
     try {
-      await send(body);
+      if ((await send(body)) === false) return;
       setValues({});
       setDone(true);
     } catch (error) {
@@ -52,7 +52,7 @@ export function SecretForm({
           <label key={field.name}>
             {field.label}
             <input
-              type="password"
+              type={field.type ?? "password"}
               autoComplete="off"
               value={values[field.name] ?? ""}
               onChange={(e) => setValues({ ...values, [field.name]: e.target.value })}

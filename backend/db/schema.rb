@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_000002) do
   create_table "account_entries", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.date "date", null: false
@@ -87,6 +87,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000001) do
     t.integer "failed_attempts", default: 0, null: false
     t.datetime "locked_until"
     t.datetime "created_at", null: false
+    t.datetime "email_verified_at"
+    t.string "pending_email", limit: 254
+    t.string "code_digest", limit: 64
+    t.datetime "code_expires_at"
+    t.datetime "code_sent_at"
+    t.integer "code_attempts", default: 0, null: false
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 

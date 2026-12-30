@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { RecoveryCode } from "./RecoveryCode";
+import { VerifyEmail } from "./VerifyEmail";
 import { ApiError, LOGIN_REQUIRED, request } from "@/lib/api";
+import type { Me } from "@/lib/types";
 
 type Mode = "login" | "signup" | "reset";
 
@@ -15,30 +17,41 @@ const TITLES: Record<Mode, string> = {
 /** ログインするまで、中の画面を表示しない */
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<"loading" | "out" | "in" | "error">("loading");
+  const [me, setMe] = useState<Me>();
   const [recoveryCode, setRecoveryCode] = useState("");
 
-  useEffect(() => {
-    request("/api/me").then(
-      () => setState("in"),
+  const check = useCallback(() => {
+    request<Me>("/api/me").then(
+      (data) => {
+        setMe(data);
+        setState("in");
+      },
       (error) => setState(error instanceof ApiError && error.status === 401 ? "out" : "error"),
     );
+  }, []);
+
+  useEffect(() => {
+    check();
     const expired = () => setState("out");
     window.addEventListener(LOGIN_REQUIRED, expired);
     return () => window.removeEventListener(LOGIN_REQUIRED, expired);
-  }, []);
+  }, [check]);
 
   if (state === "loading") return null;
   if (state === "error") return <p className="error">サーバーに接続できません</p>;
   if (recoveryCode) {
     return <RecoveryCode code={recoveryCode} onClose={() => setRecoveryCode("")} />;
   }
-  if (state === "in") return children;
+  if (state === "in" && me) {
+    return me.verified ? children : <VerifyEmail me={me} onChange={check} />;
+  }
 
   return (
     <AuthForm
       onDone={(code) => {
         setRecoveryCode(code ?? "");
-        setState("in");
+        setState("loading");
+        check();
       }}
     />
   );

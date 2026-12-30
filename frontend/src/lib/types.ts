@@ -23,3 +23,5 @@ export type Summary = {
 };
 
 export type FieldErrors = Partial<Record<string, string>>;
+
+export type Me = { email: string; verified: boolean; pendingEmail: string | null };

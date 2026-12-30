@@ -3,12 +3,15 @@
 import { useState } from "react";
 import { BackupPanel } from "@/components/BackupPanel";
 import { BottomNav } from "@/components/BottomNav";
+import { EmailForms } from "@/components/EmailForms";
 import { RecoveryCode } from "@/components/RecoveryCode";
 import { SecretForm } from "@/components/SecretForm";
+import { WithdrawForm } from "@/components/WithdrawForm";
 import { request, useApi } from "@/lib/api";
+import type { Me } from "@/lib/types";
 
 export default function SettingsPage() {
-  const me = useApi<{ email: string }>("/api/me");
+  const me = useApi<Me>("/api/me");
   const lock = useApi<{ configured: boolean }>("/api/lock");
   const [recoveryCode, setRecoveryCode] = useState("");
   const [message, setMessage] = useState("");
@@ -34,6 +37,8 @@ export default function SettingsPage() {
       <button type="button" onClick={logout}>
         ログアウト
       </button>
+
+      {me.data && <EmailForms me={me.data} onChange={me.reload} />}
 
       <SecretForm
         title="パスワードの変更"
@@ -83,6 +88,7 @@ export default function SettingsPage() {
       )}
 
       {lock.data && <BackupPanel needsPasscode={lock.data.configured} />}
+      <WithdrawForm />
       <BottomNav />
     </>
   );
