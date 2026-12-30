@@ -1,8 +1,9 @@
 class User < ApplicationRecord
   include Lockable
-  include EmailVerification
 
   PASSWORD_MIN = 10
+  USERNAME_LENGTH = 3..30
+  USERNAME_FORMAT = /\A[\p{L}\p{N}_-]+\z/
 
   has_secure_password validations: false
   has_secure_password :recovery_code, validations: false
@@ -14,23 +15,16 @@ class User < ApplicationRecord
   has_one :balance_setting
   has_one :app_lock
 
-  self.filter_attributes = %i[email pending_email password_digest recovery_code_digest code_digest]
+  self.filter_attributes = %i[username password_digest recovery_code_digest]
 
-  normalizes :email, with: ->(email) { email.strip.downcase }
+  # 大文字と小文字、全角と半角は区別しない
+  normalizes :username, with: ->(name) { name.unicode_normalize(:nfkc).strip.downcase }
 
-  validates :email,
-    format: { with: URI::MailTo::EMAIL_REGEXP, message: "メールアドレスを正しく入力してください" },
-    length: { maximum: 254, message: "メールアドレスが長すぎます" },
-    uniqueness: { message: "このメールアドレスは登録できません" }
+  validates :username,
+    length: { in: USERNAME_LENGTH, message: "ユーザーネームは3〜30文字にしてください" },
+    format: { with: USERNAME_FORMAT, message: "ユーザーネームに使えるのは、文字、数字、_、- です" },
+    uniqueness: { message: "このユーザーネームは使えません" }
   validate :password_must_be_strong, if: -> { password_digest_changed? }
-
-  # 確認されないまま1日たち、記録もないアカウントは、同じアドレスの登録を妨げないように消す
-  def self.discard_unverified(email)
-    user = find_by(email:, email_verified_at: nil, created_at: ..1.day.ago)
-    return unless user
-
-    user.withdraw! unless [ user.transactions, user.accounts ].any?(&:exists?) || user.balance_setting || user.app_lock
-  end
 
   # 利用者と記録をすべて消す。参照している側から順に消す
   def withdraw!
@@ -60,7 +54,7 @@ class User < ApplicationRecord
   private
 
   def password_must_be_strong
-    problem = SecretStrength.problem(password, label: "パスワード", min: PASSWORD_MIN, email:)
+    problem = SecretStrength.problem(password, label: "パスワード", min: PASSWORD_MIN, username:)
     errors.add(:password, problem) if problem
   end
 end

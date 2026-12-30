@@ -33,11 +33,6 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:?設定してください}
       APP_HOST: ${DOMAIN:?設定してください}
-      SMTP_ADDRESS: ${SMTP_ADDRESS:?設定してください}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      MAIL_FROM: ${MAIL_FROM:?設定してください}
     depends_on:
       db:
         condition: service_healthy
@@ -81,14 +76,14 @@ services:
       # 外部の保存先(空なら、サーバー内だけに保存する)
       BACKUP_REMOTE: ${BACKUP_REMOTE:-}
       RCLONE_CONFIG: /config/rclone/rclone.conf
-      # 失敗の通知先(空なら送らない)
+      # 失敗の通知先と、通知を送るメールサーバー(空なら送らない)
       ALERT_EMAIL: ${ALERT_EMAIL:-}
-      SMTP_ADDRESS: ${SMTP_ADDRESS}
+      SMTP_ADDRESS: ${SMTP_ADDRESS:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_TLS: ${SMTP_TLS:-required}
-      MAIL_FROM: ${MAIL_FROM}
+      MAIL_FROM: ${MAIL_FROM:-}
     entrypoint: ["bash", "/ops/backup.sh"]
     command: ["daily"]
     # 26時間以内のバックアップ(と外部へのコピー)がなければ、docker compose ps で unhealthy になる

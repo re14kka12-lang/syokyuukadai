@@ -54,7 +54,7 @@ copy() {
   echo "外部にコピーしました: $BACKUP_REMOTE"
 }
 
-# ALERT_EMAIL に知らせる。アプリと同じ SMTP の設定を使う
+# ALERT_EMAIL に知らせる。.env.prod の SMTP の設定を使う
 send_mail() {
   local subject=$1 body=$2 port=${SMTP_PORT:-587} url options=()
   if [ "$port" = 465 ]; then

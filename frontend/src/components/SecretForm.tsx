@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
 
-type Field = { name: string; label: string; confirm?: boolean; type?: "email" | "text" };
+type Field = { name: string; label: string; confirm?: boolean };
 
 /** パスワードなどを入力して送る、折りたたみ式のフォーム。send が false を返すと中止とみなす */
 export function SecretForm({
@@ -52,7 +52,7 @@ export function SecretForm({
           <label key={field.name}>
             {field.label}
             <input
-              type={field.type ?? "password"}
+              type="password"
               autoComplete="off"
               value={values[field.name] ?? ""}
               onChange={(e) => setValues({ ...values, [field.name]: e.target.value })}

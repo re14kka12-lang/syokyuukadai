@@ -8,7 +8,7 @@ module SecretStrength
   ].freeze
 
   # 問題があれば理由を返す。なければ nil
-  def self.problem(secret, label:, min:, email: nil)
+  def self.problem(secret, label:, min:, username: nil)
     value = secret.to_s
     return "#{label}を入力してください" if value.empty?
     return "#{label}は#{min}文字以上にしてください" if value.length < min
@@ -17,8 +17,8 @@ module SecretStrength
     return "#{label}は英字と数字の両方を使ってください" unless value.match?(/[A-Za-z]/) && value.match?(/\d/)
 
     lower = value.downcase
-    local = email.to_s.split("@").first.to_s.downcase
-    weak = COMMON.include?(lower) || lower.chars.uniq.size < 5 || (local.length >= 4 && lower.include?(local))
+    name = username.to_s.downcase
+    weak = COMMON.include?(lower) || lower.chars.uniq.size < 5 || (name.length >= 4 && lower.include?(name))
     "推測されやすい#{label}です。別のものにしてください" if weak
   end
 end
