@@ -26,14 +26,6 @@ class Transaction < ApplicationRecord
     super(value.to_s)
   end
 
-  def as_json(*)
-    {
-      id:, date: date.iso8601, type:, amount:,
-      categoryId: category_id, categoryName: category.name, categoryColor: category.color,
-      memo:, createdAt: created_at.iso8601(3)
-    }
-  end
-
   private
 
   def category_must_match_type

@@ -20,8 +20,4 @@ class AccountEntry < ApplicationRecord
   def signed_amount
     direction == "in" ? amount : -amount
   end
-
-  def as_json(*)
-    { id:, date: date.iso8601, direction:, amount:, memo:, scheduled: date > Date.current }
-  end
 end

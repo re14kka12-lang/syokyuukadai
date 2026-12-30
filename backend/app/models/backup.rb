@@ -14,7 +14,7 @@ class Backup
     {
       version: VERSION,
       exportedAt: Time.current.iso8601,
-      categories: @user.categories.order(:id).map(&:as_json),
+      categories: @user.categories.order(:id).map { CategorySerializer.new(_1).as_json },
       transactions: @user.transactions.order(:id).map do |t|
         { date: t.date.iso8601, type: t.type, amount: t.amount, categoryId: t.category_id,
           memo: t.memo, createdAt: t.created_at.iso8601(6) }

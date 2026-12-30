@@ -1,6 +1,6 @@
 class Api::CategoriesController < ApplicationController
   def index
-    render json: current_user.categories.order(:id)
+    render json: current_user.categories.order(:id).map { CategorySerializer.new(_1) }
   end
 
   def create
@@ -20,7 +20,7 @@ class Api::CategoriesController < ApplicationController
 
   def save(category, status)
     if category.save
-      render json: category, status:
+      render json: CategorySerializer.new(category), status:
     else
       render_errors(category)
     end

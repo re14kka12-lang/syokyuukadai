@@ -29,7 +29,7 @@ class Api::AccountEntriesController < ApplicationController
     )
 
     if entry.save
-      render json: entry, status:
+      render json: AccountEntrySerializer.new(entry), status:
     else
       render_errors(entry)
     end
