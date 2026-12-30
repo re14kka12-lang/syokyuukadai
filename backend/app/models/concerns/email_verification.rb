@@ -37,6 +37,9 @@ module EmailVerification
       end
 
       first_time = !email_verified?
+      # 確認前に招待が取り消されていたら、登録を完了させない
+      next false if first_time && !Invitation.exists?(email: code_destination)
+
       self.email = code_destination
       assign_attributes(pending_email: nil, code_digest: nil, code_expires_at: nil, email_verified_at: Time.current)
       next false unless save

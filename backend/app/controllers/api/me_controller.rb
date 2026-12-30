@@ -66,6 +66,11 @@ class Api::MeController < ApplicationController
     return "メールアドレスを正しく入力してください" unless address.match?(URI::MailTo::EMAIL_REGEXP) && address.length <= 254
     return "今と同じメールアドレスです" if address == current_user.email
 
+    # 確認前は登録の途中なので、招待していないアドレスには変えられない
+    unless current_user.email_verified? || Invitation.exists?(email: address)
+      return "このメールアドレスは招待されていません。管理者に招待を依頼してください"
+    end
+
     "このメールアドレスは登録できません" if User.exists?(email: address)
   end
 end

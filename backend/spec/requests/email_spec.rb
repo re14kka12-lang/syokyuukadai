@@ -37,6 +37,26 @@ RSpec.describe "メールアドレスの確認と変更", type: :request do
     expect(response).to have_http_status(:bad_request)
   end
 
+  it "確認前は、招待していないアドレスに変更して登録できない" do
+    sign_up(verified: false)
+
+    post "/api/me/email",
+      params: { currentPassword: SignUp::PASSWORD, email: "other@example.com" }, as: :json
+
+    expect(response).to have_http_status(:bad_request)
+    expect(response.parsed_body["errors"]["email"]).to include("招待されていません")
+  end
+
+  it "確認前に招待を取り消すと、確認できない" do
+    user = sign_up(verified: false)
+    Invitation.delete_all
+
+    verify(last_code)
+
+    expect(response).to have_http_status(:bad_request)
+    expect(user.reload).not_to be_email_verified
+  end
+
   it "5回間違えたコードは使えなくなる" do
     sign_up(verified: false)
     code = last_code

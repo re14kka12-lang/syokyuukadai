@@ -2,7 +2,7 @@ namespace :invites do
   desc "招待する (EMAIL=...)"
   task add: :environment do
     email = ENV["EMAIL"].to_s
-    abort "このアドレスはすでに登録されています" if User.exists?(email:)
+    abort "このアドレスはすでに登録されています" if User.where.not(email_verified_at: nil).exists?(email:)
 
     invitation = Invitation.new(email:)
     abort invitation.errors.map(&:message).join("、") unless invitation.save
