@@ -47,8 +47,9 @@ class User < ApplicationRecord
     attempt { authenticate_password(input.to_s).present? }
   end
 
-  def verify_recovery_code(input)
-    attempt { authenticate_recovery_code(input.to_s.downcase.gsub(/[^0-9a-f]/, "")).present? }
+  # 失敗の回数は LoginThrottle で数える
+  def recovery_code_matches?(input)
+    authenticate_recovery_code(input.to_s.downcase.gsub(/[^0-9a-f]/, "")).present?
   end
 
   private

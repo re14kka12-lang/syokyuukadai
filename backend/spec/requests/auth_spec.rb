@@ -133,14 +133,44 @@ RSpec.describe "ログインのAPI", type: :request do
     post "/api/password_reset", params: { username: "taro", recoveryCode: code, password: "" }, as: :json
 
     expect(response).to have_http_status(:bad_request)
-    expect(user.reload.verify_recovery_code(code)).to be(true)
+    expect(user.reload.recovery_code_matches?(code)).to be(true)
   end
 
   it "短い時間にログインを繰り返すと 429 にする" do
-    10.times { login("wrong-pass-0", "nobody") }
+    # ユーザーネームを変えて、失敗の回数のロックより先に、回数制限に当たるようにする
+    10.times { |i| login("wrong-pass-0", "nobody#{i}") }
     expect(response).to have_http_status(:unauthorized)
 
-    login("wrong-pass-0", "nobody")
+    login("wrong-pass-0", "nobody10")
+    expect(response).to have_http_status(:too_many_requests)
+  end
+
+  def login_from(ip, password = "wrong-password-1", username = "taro")
+    post "/api/login", params: { username:, password: }, as: :json, env: { "REMOTE_ADDR" => ip }
+  end
+
+  it "他人が間違えてロックされても、別の接続元の本人はログインできる" do
+    sign_up
+    5.times { login_from("203.0.113.1") }
+    expect(response).to have_http_status(:too_many_requests)
+
+    login_from("198.51.100.1", SignUp::PASSWORD)
+    expect(response).to have_http_status(:ok)
+  end
+
+  it "登録されていないユーザーネームも、同じようにロックする" do
+    4.times { login_from("203.0.113.1", "wrong-password-1", "nobody") }
+    expect(response).to have_http_status(:unauthorized)
+
+    login_from("203.0.113.1", "wrong-password-1", "nobody")
+    expect(response).to have_http_status(:too_many_requests)
+  end
+
+  it "接続元を変えても、合計30回間違えるとロックする" do
+    sign_up
+    6.times { |i| 5.times { login_from("203.0.113.#{i + 1}") } }
+
+    login_from("198.51.100.1", SignUp::PASSWORD)
     expect(response).to have_http_status(:too_many_requests)
   end
 end
