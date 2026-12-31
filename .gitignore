@@ -4,3 +4,11 @@ data/
 .env.prod
 backups/
 rclone/
+
+# Terraform(state には構成の情報が入るため、上げない)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+tfplan
