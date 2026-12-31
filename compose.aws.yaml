@@ -1,0 +1,45 @@
+# AWS 用(EC2 で動かし、データベースは RDS)。使い方は README の「AWSで動かす」を参照。
+# 画面は EC2 の中だけで受け付け、SSM のポート転送で開くので、HTTPS の中継(Caddy)は使わない。
+# 値は ops/aws/remote-deploy.sh が .env.aws に書く
+name: kakeibo-aws
+
+services:
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    restart: unless-stopped
+    environment:
+      DB_HOST: ${DB_HOST:?設定してください}
+      DB_USER: kakeibo
+      DB_PASSWORD: ${DB_PASSWORD:?設定してください}
+      # 暗号化して接続し、接続先が本物の RDS かを確かめる
+      DB_SSL_MODE: ${DB_SSL_MODE:-verify_identity}
+      DB_SSL_CA: /etc/ssl/rds-global-bundle.pem
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?設定してください}
+      APP_HOST: localhost
+    healthcheck:
+      test: ["CMD", "ruby", "-rnet/http", "-e", "exit Net::HTTP.get_response(URI('http://127.0.0.1:3001/up')).is_a?(Net::HTTPSuccess)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        API_ORIGIN: http://api:3001
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 2s
+    depends_on:
+      api:
+        condition: service_healthy
