@@ -19,6 +19,9 @@ RUN apt-get update -qq \
 COPY --from=build /usr/local/bundle /usr/local/bundle
 COPY --from=build /app /app
 
+# RDS に暗号化して接続するときに、接続先を確かめる証明書
+ADD --chmod=644 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /etc/ssl/rds-global-bundle.pem
+
 # 管理者ではない利用者で動かす
 RUN useradd --system --create-home app && mkdir -p log tmp && chown -R app log tmp
 USER app

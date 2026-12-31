@@ -53,3 +53,6 @@ production:
   database: kakeibo_production
   # 管理者(root)ではなく、このデータベースだけを使える利用者で接続する
   username: <%= ENV.fetch("DB_USER", "kakeibo") %>
+  # RDS のように別のサーバーのデータベースには、暗号化して接続する(指定がなければ今までどおり)
+  ssl_mode: <%= ENV["DB_SSL_MODE"] %>
+  sslca: <%= ENV["DB_SSL_CA"] %>

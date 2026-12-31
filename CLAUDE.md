@@ -41,6 +41,8 @@
 ### 禁止事項
 
 - パスワードやAPIキーをコミットしない（このリポジトリは公開されている）。
+- `.env`、認証ファイル、SSH秘密鍵、データベースのファイルやバックアップ、Terraformの管理情報（`*.tfstate`、`*.tfvars`）は、GitやGitHubに上げない。共有もしない（チャット、Issue、プルリクエスト、ログへの貼り付けを含む）。
+- `git add -f` で、除外しているファイルを追加しない。
 - `git push --force` を使わない。
 
 ## 開発で使うコマンド
@@ -55,3 +57,12 @@
 | 画面の型チェック | `cd frontend && npm run typecheck` |
 | 画面のコードチェック | `cd frontend && npm run lint && npm run format:check` |
 | 画面のテスト | `cd frontend && npm test` |
+
+## AWSの運用ルール
+
+- AWSは管理コンソールで変更せず、`infra/` の Terraform と AWS CLI で操作する。
+- 操作は `powershell -ExecutionPolicy Bypass -File ops\aws\kakeibo.ps1 <deploy|start|connect|stop|status|destroy>` を使う（詳しくは README）。
+- 起動や配置をしたら、確認が終わり次第すぐ `stop` し、`status` で両方が `stopped` か確かめる。作業を中断するときも停止する。
+- 削除（`destroy`、`terraform destroy`）は、必ず事前にユーザーの確認を取る。
+- 無料の範囲を超える構成（NAT Gateway、Elastic IP、ロードバランサー、Multi-AZ、大きい種類への変更など）は、追加する前に確認を取る。
+- 同じアカウントの別のプロジェクト（`aiennzinia`）のリソースは触らない。
