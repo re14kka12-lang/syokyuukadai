@@ -10,3 +10,7 @@ config/*.key
 Dockerfile*
 .dockerignore
 .gitignore
+
+# 秘密の値をイメージに入れない
+.env*
+*.pem
