@@ -4,10 +4,11 @@
 #   .\ops\aws\kakeibo.ps1 connect   このPCの http://localhost:8080(画面)と http://localhost:3001(API)で使えるようにする
 #   .\ops\aws\kakeibo.ps1 stop      停止する(使い終わったら必ず行う)
 #   .\ops\aws\kakeibo.ps1 status    状態を表示する
+#   .\ops\aws\kakeibo.ps1 ssh [-Run コマンド]  EC2 に SSH で入る(22番ポートは開けない)
 #   .\ops\aws\kakeibo.ps1 destroy   すべて削除する(記録も消える)
 param(
   [Parameter(Mandatory = $true, Position = 0)]
-  [ValidateSet('deploy', 'start', 'stop', 'status', 'connect', 'destroy')]
+  [ValidateSet('deploy', 'start', 'stop', 'status', 'connect', 'ssh', 'destroy')]
   [string]$Command,
 
   # EC2 に配置するブランチやタグ(GitHub に送ってあるもの)
@@ -15,7 +16,10 @@ param(
   [string]$Ref = 'main',
 
   [int]$LocalPort = 8080,
-  [int]$ApiPort = 3001
+  [int]$ApiPort = 3001,
+
+  # ssh で実行するコマンド(指定がなければ、対話で入る)
+  [string]$Run
 )
 
 $ErrorActionPreference = 'Stop'
@@ -200,6 +204,24 @@ switch ($Command) {
       # aws が起動した転送のプログラムも一緒に止める
       if (-not $api.HasExited) { & taskkill /T /F /PID $api.Id | Out-Null }
     }
+  }
+  'ssh' {
+    $stack = Get-RequiredStack
+    $folder = Join-Path $HOME '.ssh'
+    $key = Join-Path $folder 'kakeibo_ed25519'
+    if (-not (Test-Path $key)) {
+      New-Item -ItemType Directory -Force $folder | Out-Null
+      & ssh-keygen -q -t ed25519 -N '""' -C kakeibo -f $key
+      if ($LASTEXITCODE -ne 0) { throw 'SSH の鍵を作れませんでした' }
+    }
+    # 公開鍵は EC2 に登録せず、接続のたびに60秒だけ有効にする
+    Invoke-Aws ec2-instance-connect send-ssh-public-key --instance-id $stack.Instance --instance-os-user ec2-user --ssh-public-key "file://$key.pub" --output text | Out-Null
+    $proxy = 'ProxyCommand=aws ssm start-session --target %h --document-name AWS-StartSSHSession --parameters portNumber=%p'
+    $options = @('-i', $key, '-o', $proxy, '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=accept-new', '-o', "UserKnownHostsFile=$key.known_hosts")
+    # Windows PowerShell は、引数の中の二重引用符を落とすので、そのまま渡るようにする
+    if ($Run) { & ssh @options "ec2-user@$($stack.Instance)" ($Run -replace '"', '\"') }
+    else { & ssh @options "ec2-user@$($stack.Instance)" }
+    if ($LASTEXITCODE -ne 0) { throw "ssh が失敗しました($LASTEXITCODE)" }
   }
   'destroy' {
     $stack = Get-RequiredStack

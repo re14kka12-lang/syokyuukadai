@@ -187,6 +187,8 @@ powershell -ExecutionPolicy Bypass -File ops\aws\kakeibo.ps1 stop
 
 2回目からは、`start` で起動して `connect` で開きます。状態は `status` で確認できます。プログラムを更新したときは、`deploy` をもう一度実行します。
 
+サーバーの中を調べるときは、起動してから `ssh` を使います。`ssh -Run 'コマンド'` で1つのコマンドも実行できます。22番ポートは開けず、SSM の中を通します。鍵はこのPCの `~/.ssh/kakeibo_ed25519` に作り、公開鍵は接続のたびに60秒だけ有効になります。
+
 ### 料金
 
 AWSの[無料プラン](https://aws.amazon.com/free/)での利用を想定しています。無料プランの間は請求されず、次の分がクレジットから引かれます（東京リージョンの概算）。
