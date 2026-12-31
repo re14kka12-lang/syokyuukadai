@@ -28,7 +28,8 @@ verify() {
 }
 
 backup() {
-  local name="kakeibo-$(date +%Y%m%d-%H%M%S)-$$.sql.gz.enc"
+  local name
+  name="kakeibo-$(date +%Y%m%d-%H%M%S)-$$.sql.gz.enc"
   # trap は関数を抜けた後にも動くため、local にしない
   part="$dir/$name.part"
   trap 'rm -f "$part"' EXIT
