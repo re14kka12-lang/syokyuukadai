@@ -166,7 +166,7 @@ switch ($Command) {
       'export HOME=/root',
       'cloud-init status --wait >/dev/null || true',
       'test -x /usr/local/lib/docker/cli-plugins/docker-buildx',
-      'test -d /opt/kakeibo/.git || git clone -q ' + $repository + ' /opt/kakeibo',
+      "test -d /opt/kakeibo/.git || git clone -q $repository /opt/kakeibo",
       "git -C /opt/kakeibo fetch -q origin '$Ref'",
       'git -C /opt/kakeibo checkout -q --force FETCH_HEAD',
       "bash /opt/kakeibo/ops/aws/remote-deploy.sh $($stack.Region)"
