@@ -1,5 +1,5 @@
 # AWS 用(EC2 で動かし、データベースは RDS)。使い方は README の「AWSで動かす」を参照。
-# 画面は EC2 の中だけで受け付け、SSM のポート転送で開くので、HTTPS の中継(Caddy)は使わない。
+# 画面と API は EC2 の中だけで受け付け、SSM のポート転送で使うので、HTTPS の中継(Caddy)は使わない。
 # 値は ops/aws/remote-deploy.sh が .env.aws に書く
 name: kakeibo-aws
 
@@ -18,6 +18,9 @@ services:
       DB_SSL_CA: /etc/ssl/rds-global-bundle.pem
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:?設定してください}
       APP_HOST: localhost
+    # EC2 の中だけで受け付け、このPCからは SSM のポート転送で使う
+    ports:
+      - "127.0.0.1:3001:3001"
     healthcheck:
       test: ["CMD", "ruby", "-rnet/http", "-e", "exit Net::HTTP.get_response(URI('http://127.0.0.1:3001/up')).is_a?(Net::HTTPSuccess)"]
       interval: 30s

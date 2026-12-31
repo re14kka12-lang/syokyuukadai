@@ -1,7 +1,7 @@
 ﻿# AWS で動かす家計簿アプリの操作(Windows PowerShell 用)
 #   .\ops\aws\kakeibo.ps1 deploy [-Ref ブランチ名]   作成・更新して配置する
 #   .\ops\aws\kakeibo.ps1 start     起動する(2時間後に自動で停止する)
-#   .\ops\aws\kakeibo.ps1 connect   このPCの http://localhost:8080 で開けるようにする
+#   .\ops\aws\kakeibo.ps1 connect   このPCの http://localhost:8080(画面)と http://localhost:3001(API)で使えるようにする
 #   .\ops\aws\kakeibo.ps1 stop      停止する(使い終わったら必ず行う)
 #   .\ops\aws\kakeibo.ps1 status    状態を表示する
 #   .\ops\aws\kakeibo.ps1 destroy   すべて削除する(記録も消える)
@@ -14,7 +14,8 @@ param(
   [ValidatePattern('^[A-Za-z0-9._/-]+$')]
   [string]$Ref = 'main',
 
-  [int]$LocalPort = 8080
+  [int]$LocalPort = 8080,
+  [int]$ApiPort = 3001
 )
 
 $ErrorActionPreference = 'Stop'
@@ -188,8 +189,17 @@ switch ($Command) {
   'status' { Show-Status (Get-RequiredStack) }
   'connect' {
     $stack = Get-RequiredStack
-    Write-Host "ブラウザで http://localhost:$LocalPort を開きます。終了は Ctrl+C です(停止はされません)"
-    Invoke-Aws ssm start-session --target $stack.Instance --document-name AWS-StartPortForwardingSession --parameters "portNumber=3000,localPortNumber=$LocalPort"
+    # 転送は1回に1つのポートなので、API の分は裏で動かし、終了するときに止める
+    $forward = @('ssm', 'start-session', '--target', $stack.Instance, '--document-name', 'AWS-StartPortForwardingSession', '--parameters')
+    $api = Start-Process aws -ArgumentList ($forward + "portNumber=3001,localPortNumber=$ApiPort") -NoNewWindow -PassThru
+    try {
+      Write-Host "画面: http://localhost:$LocalPort  API: http://localhost:$ApiPort  終了は Ctrl+C です(停止はされません)"
+      Invoke-Aws @forward "portNumber=3000,localPortNumber=$LocalPort"
+    }
+    finally {
+      # aws が起動した転送のプログラムも一緒に止める
+      if (-not $api.HasExited) { & taskkill /T /F /PID $api.Id | Out-Null }
+    }
   }
   'destroy' {
     $stack = Get-RequiredStack

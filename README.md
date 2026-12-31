@@ -166,10 +166,10 @@ docker compose -f compose.prod.yaml --env-file .env.prod exec backup bash /ops/b
 
 ## AWSで動かす（EC2とRDS）
 
-管理コンソールを使わず、Terraform と AWS CLI で作ります。画面は公開せず、このPCからだけ開きます。
+管理コンソールを使わず、Terraform と AWS CLI で作ります。画面とAPIは公開せず、このPCからだけ使います。EC2の受信ポートは1つも開けません。このPCのAWS認証情報を持つ人だけが接続できます。
 
 ```
-このPC（http://localhost:8080）── SSMのポート転送 ──> EC2（画面とAPI）── TLS ──> RDS（MySQL）
+このPC ── SSMのポート転送 ──> EC2（画面：3000番、API：3001番）── TLS ──> RDS（MySQL）
 ```
 
 必要なものは、AWSアカウント（CLIで認証済み）、AWS CLI、[Session Manager プラグイン](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html)、Terraform 1.11以上です。リポジトリの一番上で実行します。
@@ -177,11 +177,13 @@ docker compose -f compose.prod.yaml --env-file .env.prod exec backup bash /ops/b
 ```powershell
 # 作成して配置する（初回は20分ほど）。配置するのは、GitHubに送ってある main の内容
 powershell -ExecutionPolicy Bypass -File ops\aws\kakeibo.ps1 deploy
-# このPCの http://localhost:8080 で開けるようにする（使っている間は閉じない）
+# このPCで使えるようにする。画面は http://localhost:8080、APIは http://localhost:3001（使っている間は閉じない）
 powershell -ExecutionPolicy Bypass -File ops\aws\kakeibo.ps1 connect
 # 使い終わったら必ず停止する
 powershell -ExecutionPolicy Bypass -File ops\aws\kakeibo.ps1 stop
 ```
+
+開発用のAPIが3001番を使っている場合は、`connect -ApiPort 3101` のように別の番号を指定します。
 
 2回目からは、`start` で起動して `connect` で開きます。状態は `status` で確認できます。プログラムを更新したときは、`deploy` をもう一度実行します。
 
