@@ -4,6 +4,12 @@ resource "aws_db_subnet_group" "main" {
 }
 
 resource "aws_db_instance" "main" {
+  #checkov:skip=CKV_AWS_157:無料の範囲で使うため、Multi-AZ にしない
+  #checkov:skip=CKV_AWS_293:削除は確認してから行う運用にし、Terraform で削除できるようにする
+  #checkov:skip=CKV_AWS_161:アプリは専用の利用者のパスワードで接続し、EC2 からしか届かない
+  #checkov:skip=CKV_AWS_118:拡張モニタリングは追加の料金がかかる
+  #checkov:skip=CKV_AWS_129:ログの CloudWatch への出力は追加の料金がかかる
+
   identifier     = "kakeibo-db"
   engine         = "mysql"
   engine_version = "9.7"
@@ -34,7 +40,8 @@ resource "aws_db_instance" "main" {
   performance_insights_enabled = false
   monitoring_interval          = 0
 
-  apply_immediately = true
+  apply_immediately          = true
+  auto_minor_version_upgrade = true
   # 削除の前のスナップショットは、ops/aws/kakeibo.ps1 の destroy で聞いて作る
   skip_final_snapshot = true
 }

@@ -1,10 +1,17 @@
 # ほかのプロジェクトと分けるため、専用のネットワークを作る。
 # NAT Gateway と Elastic IP は、停止中も料金がかかるので使わない
 resource "aws_vpc" "main" {
+  #checkov:skip=CKV2_AWS_11:フローログは保存の料金がかかる
+
   cidr_block           = "10.20.0.0/16"
   enable_dns_support   = true
   enable_dns_hostnames = true
   tags                 = { Name = "kakeibo-vpc" }
+}
+
+# 使わない既定のセキュリティグループは、何も通さない状態にする
+resource "aws_default_security_group" "main" {
+  vpc_id = aws_vpc.main.id
 }
 
 resource "aws_internet_gateway" "main" {
@@ -54,6 +61,7 @@ resource "aws_security_group" "app" {
 }
 
 resource "aws_vpc_security_group_egress_rule" "app" {
+  description       = "outbound to AWS APIs and package downloads"
   security_group_id = aws_security_group.app.id
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "-1"
@@ -66,6 +74,7 @@ resource "aws_security_group" "db" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "db" {
+  description                  = "MySQL from the app server only"
   security_group_id            = aws_security_group.db.id
   referenced_security_group_id = aws_security_group.app.id
   ip_protocol                  = "tcp"

@@ -33,6 +33,8 @@ locals {
 }
 
 resource "aws_scheduler_schedule" "stop" {
+  #checkov:skip=CKV_AWS_297:専用の KMS キーは月額がかかる。指定の中身はリソース名だけ
+
   for_each = local.stop_targets
 
   name                         = "kakeibo-stop-${each.key}"
