@@ -58,6 +58,10 @@ resource "aws_iam_instance_profile" "app" {
 }
 
 resource "aws_instance" "app" {
+  #checkov:skip=CKV_AWS_88:NAT Gateway を使わず外へ通信するために必要。受信は1つも許可しない
+  #checkov:skip=CKV_AWS_126:詳細モニタリングは追加の料金がかかる
+  #checkov:skip=CKV_AWS_135:t3 は指定しなくても EBS 最適化になる
+
   ami                         = data.aws_ssm_parameter.ami.insecure_value
   instance_type               = var.instance_type
   subnet_id                   = aws_subnet.public.id
@@ -87,9 +91,10 @@ resource "aws_instance" "app" {
 
   tags = { Name = "kakeibo-app" }
 
-  # 新しい OS のイメージが出ても、作り直さない
+  # 新しい OS のイメージが出ても、作り直さない。
+  # 停止中は公開 IP がないため、差と判断して作り直さないようにする
   lifecycle {
-    ignore_changes = [ami]
+    ignore_changes = [ami, associate_public_ip_address]
   }
 
   depends_on = [aws_route_table_association.public, aws_iam_role_policy.app]

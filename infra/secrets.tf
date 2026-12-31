@@ -16,6 +16,8 @@ locals {
 }
 
 resource "aws_ssm_parameter" "secret" {
+  #checkov:skip=CKV_AWS_337:専用の KMS キーは月額がかかるため、AWS 管理のキーで暗号化する
+
   for_each = local.secret_lengths
 
   name             = "/kakeibo/${each.key}"
@@ -30,6 +32,9 @@ ephemeral "aws_ssm_parameter" "db_admin_password" {
 }
 
 resource "aws_ssm_parameter" "db_host" {
+  #checkov:skip=CKV2_AWS_34:接続先の名前で、秘密の値ではない
+  #checkov:skip=CKV_AWS_337:接続先の名前で、秘密の値ではない
+
   name  = "/kakeibo/db-host"
   type  = "String"
   value = aws_db_instance.main.address

@@ -164,7 +164,20 @@ docker compose -f compose.prod.yaml --env-file .env.prod exec backup bash /ops/b
 
 サーバーやバックアップの仕組み自体が止まると、通知は届きません。26時間以内に成功していないと、`docker compose ps` で `backup` が `unhealthy` になるので、ときどき確認してください。
 
+## ディレクトリ構成
+
+| 場所 | 内容 |
+| --- | --- |
+| `frontend/` | 画面（Next.js） |
+| `backend/` | API（Ruby on Rails） |
+| `infra/` | AWSの構成（Terraform） |
+| `ops/` | 配置、起動と停止、バックアップのスクリプト |
+| `docs/` | 設計資料 |
+| `compose*.yaml` | 開発用、自分のサーバー用、AWS用の構成 |
+
 ## AWSで動かす（EC2とRDS）
+
+構成図と設定の方針は[インフラ構成書](docs/インフラ構成書.md)を参照してください。
 
 管理コンソールを使わず、Terraform と AWS CLI で作ります。画面とAPIは公開せず、このPCからだけ使います。EC2の受信ポートは1つも開けません。このPCのAWS認証情報を持つ人だけが接続できます。
 
@@ -208,7 +221,7 @@ AWSの[無料プラン](https://aws.amazon.com/free/)での利用を想定して
 ### 記録とバックアップ
 
 - AWS側の記録は、空の状態から始まります。手元の記録は、設定画面の「バックアップ」で書き出して取り込めます。
-- バックアップはRDSの自動バックアップ（1日分）です。長く残したい場合は、設定画面で書き出してください。
+- バックアップはRDSの自動バックアップ（1日分）です。停止している間は作られません。長く残したい場合は、設定画面で書き出してください。
 
 ### 削除
 
@@ -216,9 +229,11 @@ AWSの[無料プラン](https://aws.amazon.com/free/)での利用を想定して
 powershell -ExecutionPolicy Bypass -File ops\aws\kakeibo.ps1 destroy
 ```
 
-`delete` と入力すると、作ったものをすべて削除します。記録も消えます。最後のスナップショットを残すかは、途中で選べます（残すとクレジットを消費します）。
+`delete` と入力すると、作ったものをすべて削除します。記録と自動バックアップも消えます。もう一度使うときは `deploy` を実行します（記録は空の状態になります）。最後のスナップショットを残すかは、途中で選べます（残すとクレジットを消費します）。
 
 Terraform の管理情報（`infra/terraform.tfstate`）は、このPCだけに保存します。失くすと Terraform で削除できなくなるため、削除するまで消さないでください。
+
+プルリクエストの前の確認は、品質チェックのスキル（`.claude/skills/quality-check/`）にまとめています。Terraform などの検査は `bash .claude/skills/quality-check/check-infra.sh` で実行します。
 
 ## 使用している技術
 
@@ -237,3 +252,4 @@ Terraform の管理情報（`infra/terraform.tfstate`）は、このPCだけに�
 - [画面設計書](docs/画面設計書.md)
 - [データ設計書](docs/データ設計書.md)
 - [技術選定書](docs/技術選定書.md)
+- [インフラ構成書](docs/インフラ構成書.md)

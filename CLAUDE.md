@@ -6,6 +6,7 @@
 - 画面設計書：[docs/画面設計書.md](docs/画面設計書.md)
 - データ設計書：[docs/データ設計書.md](docs/データ設計書.md)
 - 技術選定書：[docs/技術選定書.md](docs/技術選定書.md)
+- インフラ構成書：[docs/インフラ構成書.md](docs/インフラ構成書.md)
 
 ## GitHubの開発ルール
 
@@ -57,6 +58,9 @@
 | 画面の型チェック | `cd frontend && npm run typecheck` |
 | 画面のコードチェック | `cd frontend && npm run lint && npm run format:check` |
 | 画面のテスト | `cd frontend && npm test` |
+| Terraformと秘密情報の検査 | `bash .claude/skills/quality-check/check-infra.sh` |
+
+プルリクエストの前に、品質チェックのスキル（`.claude/skills/quality-check/SKILL.md`）を実行する。
 
 ## AWSの運用ルール
 
@@ -65,4 +69,4 @@
 - 起動や配置をしたら、確認が終わり次第すぐ `stop` し、`status` で両方が `stopped` か確かめる。作業を中断するときも停止する。
 - 削除（`destroy`、`terraform destroy`）は、必ず事前にユーザーの確認を取る。
 - 無料の範囲を超える構成（NAT Gateway、Elastic IP、ロードバランサー、Multi-AZ、大きい種類への変更など）は、追加する前に確認を取る。
-- 同じアカウントの別のプロジェクト（`aiennzinia`）のリソースは触らない。
+- 同じアカウントにある、このアプリ以外のリソース（`Project = kakeibo` のタグがないもの）は触らない。
