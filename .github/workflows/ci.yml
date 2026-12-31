@@ -63,3 +63,17 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm audit --audit-level=high
+
+  infra:
+    name: AWSの構成
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+      - run: terraform fmt -check -diff
+      # AWS には接続せず、書き方だけを確かめる
+      - run: terraform init -backend=false
+      - run: terraform validate
