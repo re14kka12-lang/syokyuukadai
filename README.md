@@ -164,6 +164,58 @@ docker compose -f compose.prod.yaml --env-file .env.prod exec backup bash /ops/b
 
 サーバーやバックアップの仕組み自体が止まると、通知は届きません。26時間以内に成功していないと、`docker compose ps` で `backup` が `unhealthy` になるので、ときどき確認してください。
 
+## AWSで動かす（EC2とRDS）
+
+管理コンソールを使わず、Terraform と AWS CLI で作ります。画面は公開せず、このPCからだけ開きます。
+
+```
+このPC（http://localhost:8080）── SSMのポート転送 ──> EC2（画面とAPI）── TLS ──> RDS（MySQL）
+```
+
+必要なものは、AWSアカウント（CLIで認証済み）、AWS CLI、[Session Manager プラグイン](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html)、Terraform 1.11以上です。リポジトリの一番上で実行します。
+
+```powershell
+# 作成して配置する（初回は20分ほど）。配置するのは、GitHubに送ってある main の内容
+powershell -ExecutionPolicy Bypass -File ops\aws\kakeibo.ps1 deploy
+# このPCの http://localhost:8080 で開けるようにする（使っている間は閉じない）
+powershell -ExecutionPolicy Bypass -File ops\aws\kakeibo.ps1 connect
+# 使い終わったら必ず停止する
+powershell -ExecutionPolicy Bypass -File ops\aws\kakeibo.ps1 stop
+```
+
+2回目からは、`start` で起動して `connect` で開きます。状態は `status` で確認できます。プログラムを更新したときは、`deploy` をもう一度実行します。
+
+### 料金
+
+AWSの[無料プラン](https://aws.amazon.com/free/)での利用を想定しています。無料プランの間は請求されず、次の分がクレジットから引かれます（東京リージョンの概算）。
+
+| 状態 | 消費するクレジット |
+| --- | --- |
+| 起動中 | 約 $0.06／時 |
+| 停止中 | 約 $4〜5／月（ディスクの分。停止しても0にはなりません） |
+
+クレジットを使い切るか、無料プランの期限が来ると、アカウントは使えなくなります。有料プランに切り替えると請求が始まります。
+
+止め忘れに備えて、次の2つを設定しています。
+
+- EC2を起動してから2時間後に、RDSとEC2を停止する。
+- 毎日3時（日本時間）に停止する。停止したRDSは7日後にAWSが自動で起動するため、止め直します。
+
+### 記録とバックアップ
+
+- AWS側の記録は、空の状態から始まります。手元の記録は、設定画面の「バックアップ」で書き出して取り込めます。
+- バックアップはRDSの自動バックアップ（1日分）です。長く残したい場合は、設定画面で書き出してください。
+
+### 削除
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ops\aws\kakeibo.ps1 destroy
+```
+
+`delete` と入力すると、作ったものをすべて削除します。記録も消えます。最後のスナップショットを残すかは、途中で選べます（残すとクレジットを消費します）。
+
+Terraform の管理情報（`infra/terraform.tfstate`）は、このPCだけに保存します。失くすと Terraform で削除できなくなるため、削除するまで消さないでください。
+
 ## 使用している技術
 
 | 区分 | 技術 |
@@ -171,6 +223,7 @@ docker compose -f compose.prod.yaml --env-file .env.prod exec backup bash /ops/b
 | フロントエンド | TypeScript、Next.js |
 | バックエンド | Ruby、Ruby on Rails |
 | データベース | MySQL |
+| AWSへの配置 | Terraform、AWS CLI、EC2、RDS |
 
 バージョンは[技術選定書](docs/技術選定書.md)を参照してください。
 
